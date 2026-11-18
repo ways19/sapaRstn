@@ -303,12 +303,12 @@
 
           <!-- Baris 4: Tombol Aksi Bawah (Lihat PDF + 2 Tombol Kotak) -->
           <div class="flex items-center gap-2 pt-0.5">
-            <!-- Tombol Utama: Lihat PDF (Bila Sah) -->
-            <a
+            <!-- Tombol Utama: Lihat PDF Menggunakan Penampil PDF Internal (Sama seperti Hasil Lab/Rad) -->
+            <button
               v-if="item.STATUS === 1 && item.DOC_UUID"
-              :href="consentService.getPdfUrl(item.DOC_UUID)"
-              target="_blank"
-              class="flex-1 py-3 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-xs font-bold shadow-sm shadow-emerald-800/20 transition-all flex items-center justify-center gap-2"
+              type="button"
+              @click="openPdfViewer(item)"
+              class="flex-1 py-3 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-xs font-bold shadow-sm shadow-emerald-800/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -318,7 +318,7 @@
                 <line x1="15" y1="15" x2="12" y2="18" />
               </svg>
               <span>Lihat PDF</span>
-            </a>
+            </button>
 
             <!-- Tombol Utama: Formulir (Bila Masih Draft / Perlu TTD) -->
             <button
@@ -700,18 +700,18 @@
             </span>
 
             <!-- Jika Dokumen sudah Sah -->
-            <a
+            <button
               v-if="consentRecord?.DOC_UUID && currentConsentStatus === 1"
-              :href="consentService.getPdfUrl(consentRecord.DOC_UUID)"
-              target="_blank"
-              class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5"
+              type="button"
+              @click="openPdfViewer(consentRecord)"
+              class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <polyline points="14 2 14 8 20 8" />
               </svg>
               <span>Lihat Dokumen PDF Sah</span>
-            </a>
+            </button>
 
             <!-- Tombol Simpan Consent Pasien -->
             <button
@@ -1239,6 +1239,22 @@ const loadConsentList = async (reset = true) => {
     await nextTick()
     setupObserver()
   }
+}
+
+// 1.5 Buka Penampil PDF Internal (Sama seperti Hasil Laboratorium & Radiologi)
+const openPdfViewer = (item) => {
+  const uuid = item?.DOC_UUID || consentRecord.value?.DOC_UUID
+  if (!uuid) return
+  router.push({
+    name: 'PreviewDokumen',
+    params: { type: 'consent', id: uuid },
+    query: {
+      title: (item ? getDocumentName(item) : 'Persetujuan Umum (General Consent)'),
+      tgl: item?.TANGGAL_PELAYANAN || '',
+      nopen: item?.NOPEN || form.NOPEN,
+      norm: item?.NORM || form.NORM
+    }
+  })
 }
 
 // 2. Buka Form e-Consent untuk pendaftaran tertentu

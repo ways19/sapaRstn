@@ -152,6 +152,8 @@ import { useRoute, useRouter } from 'vue-router'
 import api from '../services/api'
 import { decryptPdfDocument } from '../utils/crypto'
 import PdfViewer from '../components/common/PdfViewer.vue'
+import consentService from '../services/consent'
+import axios from 'axios'
 
 const route = useRoute()
 const router = useRouter()
@@ -167,6 +169,7 @@ const docType = computed(() => {
 const isRad = computed(() => docType.value === 'radiologi' || docType.value === 'rad')
 const isLab = computed(() => docType.value === 'laboratorium' || docType.value === 'laborat')
 const isResume = computed(() => docType.value === 'resume-medis' || docType.value === 'resume')
+const isConsent = computed(() => docType.value === 'consent' || docType.value === 'e-consent' || docType.value === 'general-consent')
 
 const loading = ref(true)
 const error = ref('')
@@ -193,6 +196,18 @@ async function fetchAndDecryptDoc() {
   rawText.value = ''
 
   try {
+    if (isConsent.value) {
+      const pdfUrl = consentService.getPdfUrl(docId.value)
+      const token = localStorage.getItem('sapa_jwt_token') || ''
+      const response = await axios.get(pdfUrl, {
+        responseType: 'blob',
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      })
+      pdfBlob.value = response.data
+      filename.value = `General_Consent_${docId.value}.pdf`
+      return
+    }
+
     let endpoint = '/hasil-radiologi/view-bacaan'
     let params = { acsn: docId.value, id: docId.value }
 
@@ -315,6 +330,8 @@ async function shareDocument() {
 function goBack() {
   if (window.history.length > 1) {
     router.back()
+  } else if (isConsent.value) {
+    router.push('/e-consent')
   } else if (docType.value === 'resume-medis' || docType.value === 'resume') {
     router.push('/resume-medis')
   } else if (docType.value === 'laboratorium' || docType.value === 'laborat') {
