@@ -635,6 +635,26 @@
           </div>
         </div>
 
+        <!-- 3.5 Pernyataan Persetujuan Resmi (Official Statement Agreement) dengan Checkbox Interaktif -->
+        <label
+          id="pernyataan-setuju-box"
+          class="flex items-start gap-3.5 cursor-pointer rounded-2xl p-4 sm:p-5 bg-emerald-500/10 border-2 border-emerald-500/30 hover:border-emerald-500 text-emerald-950 transition select-none shadow-sm"
+        >
+          <input
+            type="checkbox"
+            v-model="form.SETUJU_PERNYATAAN"
+            :true-value="1"
+            :false-value="0"
+            :disabled="isReadOnly"
+            class="mt-1 w-5 h-5 text-emerald-600 rounded-md border-emerald-400 focus:ring-emerald-500 shrink-0 cursor-pointer accent-emerald-600 disabled:opacity-60"
+          />
+          <div class="text-xs sm:text-sm leading-relaxed font-semibold text-emerald-950">
+            SAYA TELAH MEMBACA DAN MEMAHAMI SERTA SEPENUHNYA SETUJU dengan
+            setiap pernyataan yang terdapat pada seluruh isi Persetujuan Umum
+            (General Consent) di atas tanpa paksaan dan dengan kesadaran penuh.
+          </div>
+        </label>
+
         <!-- 4. Signature Pad (Tanda Tangan Digital) -->
         <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
@@ -652,6 +672,7 @@
           <SignaturePad
             ref="signaturePadRef"
             :read-only="isReadOnly"
+            @change="onSignatureChange"
             @update:signature="onSignatureChange"
           />
         </div>
@@ -685,7 +706,7 @@
               v-if="currentConsentStatus !== 1"
               type="button"
               @click="submitConsent"
-              :disabled="saving || !form.TTD_PASIEN_BASE64"
+              :disabled="saving"
               class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all flex items-center gap-2 disabled:opacity-40 cursor-pointer"
             >
               <svg v-if="saving" class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -819,6 +840,7 @@ const form = reactive({
   ALAMAT_PENANGGUNG_JAWAB: '',
   KELUARGA_DIBERI_INFORMASI: '',
   PRIVASI_KHUSUS: '',
+  SETUJU_PERNYATAAN: 0,
   TTD_PASIEN_BASE64: '',
   LOKASI_KOORDINAT: '-7.740337, 109.995818'
 })
@@ -1251,11 +1273,13 @@ const loadDetailConsent = async (nopen) => {
         form.KELUARGA_DIBERI_INFORMASI = consentRecord.value.KELUARGA_DIBERI_INFORMASI || ''
         form.PRIVASI_KHUSUS = consentRecord.value.PRIVASI_KHUSUS || ''
         form.TTD_PASIEN_BASE64 = consentRecord.value.TTD_PASIEN_BASE64 || ''
+        form.SETUJU_PERNYATAAN = (consentRecord.value.STATUS === 1 || consentRecord.value.TTD_PASIEN_BASE64) ? 1 : 0
       } else {
         form.IS_WALI = 0
         form.NAMA_PENANGGUNG_JAWAB = patientData.value?.NAMA || ''
         form.HUBUNGAN = 'Diri Sendiri'
         form.TTD_PASIEN_BASE64 = ''
+        form.SETUJU_PERNYATAAN = 0
       }
 
       // Muat template klausul dari database
@@ -1304,6 +1328,19 @@ const loadTemplateData = async (kode) => {
 
 // 6. Simpan Consent (Hanya sampai simpan draf persetujuan pasien)
 const submitConsent = async () => {
+  // Fallback ambil tanda tangan dari SignaturePad jika belum tersinkron di state
+  if (!form.TTD_PASIEN_BASE64 && signaturePadRef.value) {
+    form.TTD_PASIEN_BASE64 = signaturePadRef.value.toDataURL()
+  }
+
+  // Validasi centang pernyataan persetujuan resmi
+  if (!form.SETUJU_PERNYATAAN) {
+    alertMessage.value = 'Harap centang pernyataan bahwa Anda telah membaca dan memahami seluruh isi persetujuan umum di atas.'
+    alertType.value = 'error'
+    document.getElementById('pernyataan-setuju-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    return
+  }
+
   if (!form.TTD_PASIEN_BASE64) {
     alertMessage.value = 'Silakan bubuhkan tanda tangan pada kotak kanvas tanda tangan elektronik.'
     alertType.value = 'error'
@@ -1331,6 +1368,7 @@ const submitConsent = async () => {
       NO_HP_PENANGGUNG_JAWAB: form.NO_HP_PENANGGUNG_JAWAB || '',
       ALAMAT_PENANGGUNG_JAWAB: form.ALAMAT_PENANGGUNG_JAWAB || '',
       KELUARGA_DIBERI_INFORMASI: form.KELUARGA_DIBERI_INFORMASI || '',
+      SETUJU_PERNYATAAN: form.SETUJU_PERNYATAAN,
       SETUJU_PELEPASAN_INFORMASI: 1,
       SETUJU_HAK_KEWAJIBAN: 1,
       SETUJU_RAWAT_INAP_UMUM: 1,
