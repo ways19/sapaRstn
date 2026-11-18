@@ -686,7 +686,19 @@
             <span>Tersimpan dengan enkripsi kriptografi SHA-256</span>
           </div>
 
-          <div class="flex items-center gap-2 justify-end">
+          <div class="flex flex-col sm:flex-row items-end sm:items-center gap-2.5 justify-end">
+            <!-- Petunjuk visual bila syarat simpan belum terpenuhi -->
+            <span
+              v-if="currentConsentStatus !== 1 && (!form.SETUJU_PERNYATAAN || !form.TTD_PASIEN_BASE64)"
+              class="text-[11px] text-amber-600 font-medium text-right"
+            >
+              {{ !form.SETUJU_PERNYATAAN && !form.TTD_PASIEN_BASE64
+                ? 'Centang persetujuan & bubuhkan tanda tangan untuk menyimpan'
+                : !form.SETUJU_PERNYATAAN
+                ? 'Harap centang pernyataan persetujuan di atas'
+                : 'Harap bubuhkan tanda tangan pada kotak kanvas' }}
+            </span>
+
             <!-- Jika Dokumen sudah Sah -->
             <a
               v-if="consentRecord?.DOC_UUID && currentConsentStatus === 1"
@@ -706,8 +718,13 @@
               v-if="currentConsentStatus !== 1"
               type="button"
               @click="submitConsent"
-              :disabled="saving"
-              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all flex items-center gap-2 disabled:opacity-40 cursor-pointer"
+              :disabled="saving || !form.SETUJU_PERNYATAAN || !form.TTD_PASIEN_BASE64"
+              class="px-5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2"
+              :class="[
+                saving || !form.SETUJU_PERNYATAAN || !form.TTD_PASIEN_BASE64
+                  ? 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none'
+                  : 'bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-md shadow-emerald-600/20 cursor-pointer'
+              ]"
             >
               <svg v-if="saving" class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
                 <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" />
