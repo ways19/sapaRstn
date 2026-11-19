@@ -259,7 +259,16 @@
               <div>
                 <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">UNIT / RUANGAN</p>
                 <p class="font-bold text-gray-800 flex items-center gap-1.5 truncate">
-                  <span class="text-gray-400 text-xs">🏢</span>
+                  <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18"/>
+                    <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/>
+                    <path d="M9 7h1"/>
+                    <path d="M14 7h1"/>
+                    <path d="M9 11h1"/>
+                    <path d="M14 11h1"/>
+                    <path d="M9 15h1"/>
+                    <path d="M14 15h1"/>
+                  </svg>
                   <span class="truncate">{{ item.RUANGAN_NAMA || 'Radiologi' }}</span>
                 </p>
               </div>
@@ -277,7 +286,12 @@
             <div>
               <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">NO. REGISTRASI</p>
               <p class="font-mono font-bold text-gray-800 flex items-center gap-1.5">
-                <span class="text-gray-400 text-xs">🗎</span>
+                <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
                 <span>#{{ item.NOPEN }}</span>
               </p>
             </div>
@@ -286,7 +300,12 @@
             <div>
               <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">TANGGAL &amp; WAKTU</p>
               <p class="font-medium text-gray-700 flex items-center gap-1.5">
-                <span class="text-gray-400 text-xs">📅</span>
+                <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
                 <span>{{ formatTanggalWaktu(item.TANGGAL) }}</span>
               </p>
             </div>
@@ -295,7 +314,10 @@
             <div>
               <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">PETUGAS VERIFIKATOR</p>
               <p class="font-medium text-gray-700 flex items-center gap-1.5 truncate">
-                <span class="text-gray-400 text-xs">👤</span>
+                <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
                 <span class="truncate">{{ item.PETUGAS_NAMA || 'MUHAMMAD WAHYU KHOIRUDIN, A.Md' }}</span>
               </p>
             </div>
@@ -334,28 +356,16 @@
               <span>{{ (item.STATUS === 2 && !item.HAS_PATIENT_SIGNATURE) ? 'Buka & Tanda Tangani' : 'Lihat Formulir' }}</span>
             </button>
 
-            <!-- Tombol Grid / Detail Verifikasi -->
+            <!-- Tombol Verifikasi Dokumen Resmi (Langsung Membuka Halaman Verifikasi Barcode TTE) -->
             <button
+              v-if="item.DOC_UUID"
               type="button"
-              @click="openDetailModal(item)"
+              @click="openVerifyPage(item)"
               class="w-11 h-11 rounded-2xl border border-gray-200 bg-white hover:bg-gray-50 active:scale-95 text-gray-600 flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer"
-              title="Info Verifikasi & QR"
+              title="Verifikasi Keabsahan Dokumen (Barcode TTE)"
             >
               <svg class="w-5 h-5 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
-              </svg>
-            </button>
-
-            <!-- Tombol Share Dokumen -->
-            <button
-              type="button"
-              @click="shareDocument(item)"
-              class="w-11 h-11 rounded-2xl border border-gray-200 bg-white hover:bg-gray-50 active:scale-95 text-gray-600 flex items-center justify-center shrink-0 shadow-2xs transition cursor-pointer"
-              title="Bagikan Dokumen"
-            >
-              <svg class="w-4 h-4 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
               </svg>
             </button>
           </div>
@@ -373,7 +383,10 @@
 
           <!-- Teks Footer Sesuai Mockup -->
           <p v-else-if="!hasMore && filteredConsentList.length > 0" class="text-xs text-gray-400 flex items-center justify-center gap-1.5 py-1">
-            <span>🕒</span>
+            <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
             <span>Menampilkan seluruh {{ filteredConsentList.length }} berkas e-Consent</span>
           </p>
         </div>
@@ -741,63 +754,6 @@
         </div>
       </div>
     </div>
-
-    <!-- ======================================================== -->
-    <!-- 4. MODAL DETAIL VERIFIKASI QR DOKUMEN                    -->
-    <!-- ======================================================== -->
-    <div
-      v-if="showDetailModal && selectedModalItem"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fade-in"
-      @click.self="showDetailModal = false"
-    >
-      <div class="bg-white rounded-3xl p-5 sm:p-6 max-w-sm w-full space-y-4 shadow-xl border border-gray-100">
-        <div class="flex items-center justify-between pb-2 border-b border-gray-100">
-          <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <h3 class="text-sm font-bold text-gray-800">Verifikasi Dokumen Resmi</h3>
-          </div>
-          <button
-            type="button"
-            @click="showDetailModal = false"
-            class="text-gray-400 hover:text-gray-600 text-lg leading-none"
-          >
-            &times;
-          </button>
-        </div>
-
-        <div class="space-y-3 text-xs">
-          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-            <p class="text-[10px] font-bold text-gray-400 uppercase">Dokumen</p>
-            <p class="font-bold text-gray-800">{{ getDocumentName(selectedModalItem) }}</p>
-            <p class="text-[11px] text-gray-500">No. Registrasi: #{{ selectedModalItem.NOPEN }}</p>
-          </div>
-
-          <div v-if="selectedModalItem.DOC_UUID" class="p-3 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 space-y-1.5">
-            <p class="text-[10px] font-bold text-emerald-800 uppercase">UUID Keabsahan Digital</p>
-            <p class="font-mono text-[11px] text-emerald-900 font-bold break-all">{{ selectedModalItem.DOC_UUID }}</p>
-          </div>
-
-          <div class="pt-1 flex flex-col gap-2">
-            <a
-              v-if="selectedModalItem.DOC_UUID"
-              :href="consentService.getVerifyUrl(selectedModalItem.DOC_UUID)"
-              target="_blank"
-              class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs text-center transition shadow-xs"
-            >
-              Buka Halaman Verifikasi Publik &rarr;
-            </a>
-
-            <button
-              type="button"
-              @click="showDetailModal = false"
-              class="w-full py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs text-center transition"
-            >
-              Tutup
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -825,10 +781,6 @@ const alertType = ref('success')
 const searchQuery = ref('')
 const selectedStatusFilter = ref('all') // 'all' | 'draft' | 'antri' | 'valid'
 const showFilterDropdown = ref(false)
-
-// Modal Detail State
-const showDetailModal = ref(false)
-const selectedModalItem = ref(null)
 
 // Infinite Scroll Pagination State
 const page = ref(1)
@@ -982,46 +934,14 @@ const formatTanggalWaktu = (tglStr) => {
   }
 }
 
-// Buka Modal Rincian / Verifikasi Dokumen
-const openDetailModal = (item) => {
-  selectedModalItem.value = item
-  showDetailModal.value = true
-}
-
-// Bagikan Tautan Dokumen (Web Share API / Copy Link)
-const shareDocument = async (item) => {
-  if (!item.DOC_UUID) {
-    alertMessage.value = 'Dokumen belum memiliki berkas digital sah untuk dibagikan.'
+// Buka Halaman Verifikasi Dokumen Resmi (Barcode TTE)
+const openVerifyPage = (item) => {
+  if (!item?.DOC_UUID) {
+    alertMessage.value = 'Dokumen belum memiliki kode verifikasi resmi.'
     alertType.value = 'error'
     return
   }
-
-  const url = consentService.getPdfUrl(item.DOC_UUID)
-  const fullUrl = url.startsWith('http') ? url : window.location.origin + url
-  const title = getDocumentName(item) + ' - RSUD R.A.A. Tjokronegoro'
-
-  if (navigator.share) {
-    try {
-      await navigator.share({
-        title,
-        text: `Dokumen e-Consent ${title} (No. Reg #${item.NOPEN})`,
-        url: fullUrl
-      })
-      return
-    } catch {
-      // Batal atau fallback ke copy
-    }
-  }
-
-  // Fallback Copy to Clipboard
-  try {
-    await navigator.clipboard.writeText(fullUrl)
-    alertMessage.value = 'Tautan dokumen e-Consent berhasil disalin ke papan klip (clipboard)!'
-    alertType.value = 'success'
-  } catch {
-    alertMessage.value = 'Tautan dokumen: ' + fullUrl
-    alertType.value = 'success'
-  }
+  router.push({ name: 'VerifyDocument', params: { uuid: item.DOC_UUID } })
 }
 
 // Fallback klausul jika backend template belum termuat
