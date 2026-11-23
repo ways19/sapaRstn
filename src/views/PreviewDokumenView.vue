@@ -169,7 +169,7 @@ const docType = computed(() => {
 const isRad = computed(() => docType.value === 'radiologi' || docType.value === 'rad')
 const isLab = computed(() => docType.value === 'laboratorium' || docType.value === 'laborat')
 const isResume = computed(() => docType.value === 'resume-medis' || docType.value === 'resume')
-const isConsent = computed(() => docType.value === 'consent' || docType.value === 'e-consent' || docType.value === 'general-consent')
+const isConsent = computed(() => docType.value === 'consent' || docType.value === 'e-consent' || docType.value === 'general-consent' || docType.value === 'selisih-biaya' || docType.value === 's041')
 
 const loading = ref(true)
 const error = ref('')
@@ -197,15 +197,37 @@ async function fetchAndDecryptDoc() {
 
   try {
     if (isConsent.value) {
-      const pdfUrl = consentService.getPdfUrl(docId.value)
+      let pdfUrl = consentService.getPdfUrl(docId.value)
+      if (docType.value === 'selisih-biaya' || docType.value === 's041') {
+        pdfUrl = consentService.getSelisihBiayaPdfUrl(docId.value)
+      }
       const token = localStorage.getItem('sapa_jwt_token') || ''
-      const response = await axios.get(pdfUrl, {
-        responseType: 'blob',
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      })
-      pdfBlob.value = response.data
-      filename.value = `General_Consent_${docId.value}.pdf`
-      return
+      try {
+        const response = await axios.get(pdfUrl, {
+          responseType: 'blob',
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        })
+        pdfBlob.value = response.data
+        filename.value = (docType.value === 'selisih-biaya' || docType.value === 's041') ? `Selisih_Biaya_${docId.value}.pdf` : `General_Consent_${docId.value}.pdf`
+        return
+      } catch (errPdf) {
+        // Fallback ke endpoint selisih biaya jika endpoint general consent 404
+        if (docType.value !== 'selisih-biaya' && docType.value !== 's041') {
+          try {
+            const fallbackUrl = consentService.getSelisihBiayaPdfUrl(docId.value)
+            const respFb = await axios.get(fallbackUrl, {
+              responseType: 'blob',
+              headers: token ? { Authorization: `Bearer ${token}` } : {}
+            })
+            pdfBlob.value = respFb.data
+            filename.value = `Selisih_Biaya_${docId.value}.pdf`
+            return
+          } catch {
+            // Biarkan throw error asli
+          }
+        }
+        throw errPdf
+      }
     }
 
     let endpoint = '/hasil-radiologi/view-bacaan'
