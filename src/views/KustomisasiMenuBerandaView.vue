@@ -141,7 +141,7 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-const MAX_MENU_AKTIF = 12
+const MAX_MENU_AKTIF = 11
 
 // ─── Import ikon final 3D via glob (aman: hanya file yang ada yang di-import) ──
 const menuIcons = import.meta.glob('../assets/menu-icons/*.png', { eager: true })
@@ -305,8 +305,8 @@ const semuaMenu = ref([
   }
 ])
 
-// Default: semua 11 menu aktif (semua allMenus yang ada)
-const DEFAULT_MENU_AKTIF = semuaMenu.value.map(m => m.id)
+// Default: 11 menu aktif (maksimal 11 menu)
+const DEFAULT_MENU_AKTIF = semuaMenu.value.slice(0, MAX_MENU_AKTIF).map(m => m.id)
 
 // State draf menu aktif
 const menuAktifDraft = ref([...DEFAULT_MENU_AKTIF])
@@ -330,12 +330,12 @@ onMounted(() => {
     if (saved) {
       const parsed = JSON.parse(saved)
       const validIds = semuaMenu.value.map(m => m.id)
-      // Filter: hanya simpan id yang masih ada di daftar master
+      // Filter: hanya simpan id yang masih ada di daftar master, maksimal MAX_MENU_AKTIF
       const valid = Array.isArray(parsed)
         ? parsed.filter(id => validIds.includes(id))
         : []
       if (valid.length > 0) {
-        menuAktifDraft.value = valid
+        menuAktifDraft.value = valid.slice(0, MAX_MENU_AKTIF)
       } else {
         menuAktifDraft.value = [...DEFAULT_MENU_AKTIF]
       }

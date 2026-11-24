@@ -419,6 +419,7 @@ const router = useRouter()
 
 // Key localStorage untuk kustomisasi menu
 const STORAGE_KEY_MENU = 'sapa_menu_beranda'
+const MAX_MENU_BERANDA = 11
 const menuAktifTersimpan = ref(null)
 
 // ─── Import ikon final 3D via glob (aman: hanya file yang ada yang di-import) ──
@@ -439,7 +440,7 @@ function loadMenuTersimpan() {
     if (saved) {
       const parsed = JSON.parse(saved)
       if (Array.isArray(parsed) && parsed.length > 0) {
-        menuAktifTersimpan.value = parsed
+        menuAktifTersimpan.value = parsed.slice(0, MAX_MENU_BERANDA)
       }
     }
   } catch {
@@ -939,18 +940,19 @@ const allMenus = [
 const displayedMenus = computed(() => {
   if (!authStore.isAuthenticated) return publicMenus
 
-  // Jika ada kustomisasi tersimpan yang valid, filter allMenus sesuai id aktif
+  // Jika ada kustomisasi tersimpan yang valid, filter allMenus sesuai id aktif (maksimal 11 menu)
   if (menuAktifTersimpan.value && menuAktifTersimpan.value.length > 0) {
     const validIds = allMenus.map(m => m.to)
-    const aktifSet = new Set(
-      menuAktifTersimpan.value.filter(id => validIds.includes(id))
-    )
+    const aktifList = menuAktifTersimpan.value
+      .filter(id => validIds.includes(id))
+      .slice(0, MAX_MENU_BERANDA)
+    const aktifSet = new Set(aktifList)
     if (aktifSet.size > 0) {
-      return allMenus.filter(m => aktifSet.has(m.to))
+      return allMenus.filter(m => aktifSet.has(m.to)).slice(0, MAX_MENU_BERANDA)
     }
   }
 
-  // Default: tampilkan semua allMenus
-  return allMenus
+  // Default jika belum ada kustomisasi tersimpan: batasi maksimal 11 menu
+  return allMenus.slice(0, MAX_MENU_BERANDA)
 })
 </script>
