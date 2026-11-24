@@ -86,16 +86,26 @@
           v-for="menu in displayedMenus"
           :key="menu.to"
           :to="menu.to"
-          class="group flex flex-col items-center text-center justify-start gap-2 py-1 px-1 active:scale-95 transition-transform"
+          class="group flex flex-col items-center text-center justify-start gap-2 py-1 px-1 active:scale-95 transition-all duration-150"
         >
-          <!-- Icon Tile -->
+          <!-- Icon: gambar final 3D atau fallback ke SVG lama dengan badge -->
           <div
-            class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-all duration-200 group-hover:scale-105 group-hover:shadow-md shadow-sm border border-black/5"
-            :class="menu.bgClass"
+            class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center transition-all duration-150"
+            :class="getMenuIconSrc(menu.slug) && !menu.iconGagal
+              ? ''
+              : [menu.bgClass, menu.tileClass, 'rounded-2xl overflow-hidden border border-black/5']"
           >
+            <img
+              v-if="getMenuIconSrc(menu.slug) && !menu.iconGagal"
+              :src="getMenuIconSrc(menu.slug)"
+              :alt="menu.label"
+              class="w-full h-full object-contain drop-shadow-sm group-hover:scale-105 transition-transform duration-150"
+              @error="menu.iconGagal = true"
+            />
             <component
+              v-else
               :is="menu.iconComponent"
-              class="w-6 h-6 sm:w-7 sm:h-7 transition-transform"
+              class="w-6 h-6 sm:w-7 sm:h-7"
               :class="menu.iconClass"
             />
           </div>
@@ -105,6 +115,47 @@
             class="text-[11px] sm:text-xs font-semibold text-gray-700 group-hover:text-emerald-700 transition-colors leading-tight text-center max-w-[80px] sm:max-w-[100px]"
           >
             {{ menu.label }}
+          </span>
+        </router-link>
+
+        <!-- Item Lainnya (Kustomisasi Menu) — hanya saat login -->
+        <router-link
+          v-if="authStore.isAuthenticated"
+          to="/kustomisasi-menu-beranda"
+          class="group flex flex-col items-center text-center justify-start gap-2 py-1 px-1 active:scale-95 transition-all duration-150"
+        >
+          <!-- Icon: gambar final atau fallback SVG dots -->
+          <div
+            class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center transition-all duration-150"
+            :class="lainnyaSrc && !lainnyaIconGagal
+              ? ''
+              : 'rounded-2xl overflow-hidden bg-gradient-to-br from-gray-50 to-gray-200 border border-black/5 shadow-[0_4px_10px_-2px_rgba(107,114,128,0.35),inset_0_1px_1px_rgba(255,255,255,0.8)]'"
+          >
+            <img
+              v-if="lainnyaSrc && !lainnyaIconGagal"
+              :src="lainnyaSrc"
+              alt="Lainnya"
+              class="w-full h-full object-contain drop-shadow-sm group-hover:scale-105 transition-transform duration-150"
+              @error="lainnyaIconGagal = true"
+            />
+            <svg
+              v-else
+              class="w-6 h-6 sm:w-7 sm:h-7 text-gray-500"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <circle cx="8" cy="8" r="2.5"/>
+              <circle cx="16" cy="8" r="2.5"/>
+              <circle cx="8" cy="16" r="2.5"/>
+              <circle cx="16" cy="16" r="2.5"/>
+            </svg>
+          </div>
+
+          <!-- Label -->
+          <span
+            class="text-[11px] sm:text-xs font-semibold text-gray-700 group-hover:text-emerald-700 transition-colors leading-tight text-center max-w-[80px] sm:max-w-[100px]"
+          >
+            Lainnya
           </span>
         </router-link>
       </div>
@@ -211,16 +262,52 @@
 </template>
 
 <script setup>
-import { computed, h, onMounted } from 'vue'
+import { computed, h, onMounted, ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
+import { useRouter } from 'vue-router'
 
 const authStore = useAuthStore()
+const router = useRouter()
+
+// Key localStorage untuk kustomisasi menu (konsisten dengan KustomisasiMenuBerandaView)
+const STORAGE_KEY_MENU = 'sapa_menu_beranda'
+
+// State menu aktif tersimpan (array of id/route path)
+const menuAktifTersimpan = ref(null)
+
+// ─── Import ikon final 3D via glob (aman: hanya file yang ada yang di-import) ──
+const menuIcons = import.meta.glob('../assets/menu-icons/*.png', { eager: true })
+
+function getMenuIconSrc(slug) {
+  if (!slug) return null
+  const match = Object.entries(menuIcons).find(([path]) => path.endsWith(`/${slug}.png`))
+  return match ? match[1].default : null
+}
+
+// Src & fallback state untuk item "Lainnya" (hardcoded slug)
+const lainnyaSrc = getMenuIconSrc('lainnya')
+const lainnyaIconGagal = ref(false)
 
 onMounted(() => {
   if (authStore.isAuthenticated) {
     authStore.fetchProfile()
+    loadMenuTersimpan()
   }
 })
+
+function loadMenuTersimpan() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_MENU)
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        menuAktifTersimpan.value = parsed
+      }
+    }
+  } catch {
+    menuAktifTersimpan.value = null
+  }
+}
 
 const greeting = computed(() => {
   const hour = new Date().getHours()
@@ -249,34 +336,46 @@ function createIcon(paths) {
 const publicMenus = [
   {
     to: '/jadwal-dokter',
+    slug: 'jadwal-dokter',
+    iconGagal: false,
     label: 'Jadwal Dokter',
     description: 'Praktik Dokter Spesialis & Kuota',
-    bgClass: 'bg-cyan-50 text-cyan-600',
-    iconClass: 'text-cyan-600',
+    bgClass: 'bg-gradient-to-br from-cyan-50 to-cyan-100',
+    iconClass: 'text-cyan-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(6,182,212,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(6,182,212,0.15)] active:shadow-[0_1px_3px_-1px_rgba(6,182,212,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M3 4h18v18H3z', 'M16 2v4', 'M8 2v4', 'M3 10h18'])
   },
   {
     to: '/info-tempat-tidur',
+    slug: 'info-kamar',
+    iconGagal: false,
     label: 'Tempat Tidur',
     description: 'Ketersediaan Kamar Inap',
-    bgClass: 'bg-amber-50 text-amber-600',
-    iconClass: 'text-amber-600',
+    bgClass: 'bg-gradient-to-br from-amber-50 to-amber-100',
+    iconClass: 'text-amber-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(245,158,11,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(245,158,11,0.15)] active:shadow-[0_1px_3px_-1px_rgba(245,158,11,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M2 4v16', 'M22 4v16', 'M2 8h20', 'M2 16h20'])
   },
   {
     to: '/antrian-farmasi',
+    slug: 'farmasi',
+    iconGagal: false,
     label: 'Antrian Farmasi',
     description: 'Cek Antrian Obat',
-    bgClass: 'bg-teal-50 text-teal-600',
-    iconClass: 'text-teal-600',
+    bgClass: 'bg-gradient-to-br from-teal-50 to-teal-100',
+    iconClass: 'text-teal-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(13,148,136,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(13,148,136,0.15)] active:shadow-[0_1px_3px_-1px_rgba(13,148,136,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M19.5 12.572l-7.5 7.428l-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572'])
   },
   {
     to: '/edukasi',
+    slug: 'edukasi',
+    iconGagal: false,
     label: 'Edukasi',
     description: 'Informasi & Tips Kesehatan',
-    bgClass: 'bg-indigo-50 text-indigo-600',
-    iconClass: 'text-indigo-600',
+    bgClass: 'bg-gradient-to-br from-indigo-50 to-indigo-100',
+    iconClass: 'text-indigo-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(99,102,241,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(99,102,241,0.15)] active:shadow-[0_1px_3px_-1px_rgba(99,102,241,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z', 'M6 6h10', 'M6 10h10'])
   }
 ]
@@ -285,95 +384,143 @@ const publicMenus = [
 const allMenus = [
   {
     to: '/daftar-online',
+    slug: 'daftar-online',
+    iconGagal: false,
     label: 'Daftar Online',
     description: 'Poli Rawat Jalan',
-    bgClass: 'bg-emerald-50 text-emerald-600',
-    iconClass: 'text-emerald-600',
+    bgClass: 'bg-gradient-to-br from-emerald-50 to-emerald-100',
+    iconClass: 'text-emerald-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(16,185,129,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(16,185,129,0.15)] active:shadow-[0_1px_3px_-1px_rgba(16,185,129,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M12 5v14', 'M5 12h14'])
   },
   {
     to: '/jadwal-dokter',
+    slug: 'jadwal-dokter',
+    iconGagal: false,
     label: 'Jadwal Dokter',
     description: 'Praktik Dokter',
-    bgClass: 'bg-cyan-50 text-cyan-600',
-    iconClass: 'text-cyan-600',
+    bgClass: 'bg-gradient-to-br from-cyan-50 to-cyan-100',
+    iconClass: 'text-cyan-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(6,182,212,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(6,182,212,0.15)] active:shadow-[0_1px_3px_-1px_rgba(6,182,212,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M3 4h18v18H3z', 'M16 2v4', 'M8 2v4', 'M3 10h18'])
   },
   {
     to: '/riwayat-reservasi',
+    slug: 'reservasi',
+    iconGagal: false,
     label: 'Reservasi',
     description: 'Histori & Tiket',
-    bgClass: 'bg-teal-50 text-teal-600',
-    iconClass: 'text-teal-600',
+    bgClass: 'bg-gradient-to-br from-teal-50 to-teal-100',
+    iconClass: 'text-teal-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(13,148,136,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(13,148,136,0.15)] active:shadow-[0_1px_3px_-1px_rgba(13,148,136,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2', 'M12 11h4', 'M12 16h4', 'M8 11h.01', 'M8 16h.01'])
   },
   {
     to: '/antrian-farmasi',
+    slug: 'farmasi',
+    iconGagal: false,
     label: 'Farmasi',
     description: 'Antrian Obat',
-    bgClass: 'bg-blue-50 text-blue-600',
-    iconClass: 'text-blue-600',
+    bgClass: 'bg-gradient-to-br from-blue-50 to-blue-100',
+    iconClass: 'text-blue-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(37,99,235,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(37,99,235,0.15)] active:shadow-[0_1px_3px_-1px_rgba(37,99,235,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M19.5 12.572l-7.5 7.428l-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572'])
   },
   {
     to: '/hasil-radiologi',
+    slug: 'radiologi',
+    iconGagal: false,
     label: 'Radiologi',
     description: 'Hasil Rontgen & USG',
-    bgClass: 'bg-violet-50 text-violet-600',
-    iconClass: 'text-violet-600',
+    bgClass: 'bg-gradient-to-br from-violet-50 to-violet-100',
+    iconClass: 'text-violet-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(124,58,237,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(124,58,237,0.15)] active:shadow-[0_1px_3px_-1px_rgba(124,58,237,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', 'M2 12h3', 'M19 12h3', 'M12 2v3', 'M12 19v3'])
   },
   {
     to: '/hasil-laboratorium',
+    slug: 'laboratorium',
+    iconGagal: false,
     label: 'Laboratorium',
     description: 'Hasil Tes & Darah',
-    bgClass: 'bg-teal-50 text-teal-600',
-    iconClass: 'text-teal-600',
+    bgClass: 'bg-gradient-to-br from-teal-50 to-teal-100',
+    iconClass: 'text-teal-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(13,148,136,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(13,148,136,0.15)] active:shadow-[0_1px_3px_-1px_rgba(13,148,136,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M10 2v7.31L4.68 18.2A2 2 0 0 0 6.4 21h11.2a2 2 0 0 0 1.72-2.8L14 9.31V2', 'M8.5 2h7', 'M7 16h10'])
   },
   {
     to: '/resume-medis',
+    slug: 'resume-medis',
+    iconGagal: false,
     label: 'Resume Medis',
     description: 'Rawat Inap',
-    bgClass: 'bg-sky-50 text-sky-600',
-    iconClass: 'text-sky-600',
+    bgClass: 'bg-gradient-to-br from-sky-50 to-sky-100',
+    iconClass: 'text-sky-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(2,132,199,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(2,132,199,0.15)] active:shadow-[0_1px_3px_-1px_rgba(2,132,199,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6', 'M16 13H8', 'M16 17H8'])
   },
   {
     to: '/tagihan-umum',
+    slug: 'tagihan',
+    iconGagal: false,
     label: 'Tagihan',
     description: 'Tagihan Pasien',
-    bgClass: 'bg-orange-50 text-orange-600',
-    iconClass: 'text-orange-600',
+    bgClass: 'bg-gradient-to-br from-orange-50 to-orange-100',
+    iconClass: 'text-orange-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(234,88,12,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(234,88,12,0.15)] active:shadow-[0_1px_3px_-1px_rgba(234,88,12,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6', 'M9 15h6', 'M12 12v6'])
   },
   {
     to: '/info-tempat-tidur',
+    slug: 'info-kamar',
+    iconGagal: false,
     label: 'Info Kamar',
     description: 'Tempat Tidur',
-    bgClass: 'bg-amber-50 text-amber-600',
-    iconClass: 'text-amber-600',
+    bgClass: 'bg-gradient-to-br from-amber-50 to-amber-100',
+    iconClass: 'text-amber-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(245,158,11,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(245,158,11,0.15)] active:shadow-[0_1px_3px_-1px_rgba(245,158,11,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M2 4v16', 'M22 4v16', 'M2 8h20', 'M2 16h20'])
   },
   {
     to: '/edukasi',
+    slug: 'edukasi',
+    iconGagal: false,
     label: 'Edukasi',
     description: 'Info Kesehatan',
-    bgClass: 'bg-indigo-50 text-indigo-600',
-    iconClass: 'text-indigo-600',
+    bgClass: 'bg-gradient-to-br from-indigo-50 to-indigo-100',
+    iconClass: 'text-indigo-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(99,102,241,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(99,102,241,0.15)] active:shadow-[0_1px_3px_-1px_rgba(99,102,241,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z', 'M6 6h10', 'M6 10h10'])
   },
   {
     to: '/profil',
+    slug: 'profil-saya',
+    iconGagal: false,
     label: 'Profil Saya',
     description: 'Data Pasien & Akun',
-    bgClass: 'bg-rose-50 text-rose-600',
-    iconClass: 'text-rose-600',
+    bgClass: 'bg-gradient-to-br from-rose-50 to-rose-100',
+    iconClass: 'text-rose-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(225,29,72,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(225,29,72,0.15)] active:shadow-[0_1px_3px_-1px_rgba(225,29,72,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
     iconComponent: createIcon(['M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2', 'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'])
   }
 ]
 
 const displayedMenus = computed(() => {
-  return authStore.isAuthenticated ? allMenus : publicMenus
+  if (!authStore.isAuthenticated) return publicMenus
+
+  // Jika ada kustomisasi tersimpan yang valid, filter allMenus sesuai id aktif
+  // Urutan mengikuti urutan master (allMenus), bukan urutan penyimpanan
+  if (menuAktifTersimpan.value && menuAktifTersimpan.value.length > 0) {
+    const validIds = allMenus.map(m => m.to)
+    const aktifSet = new Set(
+      menuAktifTersimpan.value.filter(id => validIds.includes(id))
+    )
+    if (aktifSet.size > 0) {
+      return allMenus.filter(m => aktifSet.has(m.to))
+    }
+  }
+
+  // Default: tampilkan semua allMenus
+  return allMenus
 })
 </script>

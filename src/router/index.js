@@ -108,6 +108,12 @@ const routes = [
         name: 'NotifikasiSemua',
         component: () => import('../views/NotifikasiView.vue'),
         meta: { title: 'Semua Notifikasi', requiresAuth: false }
+      },
+      {
+        path: 'kustomisasi-menu-beranda',
+        name: 'KustomisasiMenuBeranda',
+        component: () => import('../views/KustomisasiMenuBerandaView.vue'),
+        meta: { title: 'Kustomisasi Menu Beranda', requiresAuth: true }
       }
     ]
   },
