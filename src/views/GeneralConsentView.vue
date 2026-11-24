@@ -705,6 +705,78 @@
           />
         </div>
 
+        <!-- 4.B Tanda Tangan Saksi Pihak Keluarga (Khusus Rawat Inap - Sifat Opsional) -->
+        <div
+          v-if="form.JENIS_PELAYANAN === 2"
+          class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 shadow-sm space-y-3.5"
+        >
+          <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
+            <div>
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-bold text-gray-800 block">
+                  Tanda Tangan Saksi (Pihak Keluarga)
+                </label>
+                <span class="text-[10px] font-semibold bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
+                  Opsional
+                </span>
+              </div>
+              <p class="text-[11px] text-gray-400 mt-0.5">
+                Dapat diisi oleh anggota keluarga/kerabat yang mendampingi pasien rawat inap
+              </p>
+            </div>
+            <span v-if="isReadOnly" class="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+              Dokumen Telah Sah
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-600 mb-1">
+                Nama Saksi (Keluarga)
+              </label>
+              <input
+                type="text"
+                v-model="form.SAKSI_NAMA"
+                :disabled="isReadOnly"
+                placeholder="Nama lengkap saksi keluarga"
+                class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:bg-gray-100 text-xs font-medium"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-600 mb-1">
+                Hubungan dengan Pasien
+              </label>
+              <input
+                type="text"
+                v-model="form.SAKSI_HUBUNGAN"
+                :disabled="isReadOnly"
+                placeholder="Contoh: Suami / Istri / Anak / Saudara"
+                class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:bg-gray-100 text-xs font-medium"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-1.5 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-gray-600">Goresan Tanda Tangan Saksi:</span>
+              <button
+                v-if="!isReadOnly && (form.TTD_SAKSI_BASE64 || form.SAKSI_NAMA)"
+                type="button"
+                @click="clearSaksiSignature"
+                class="text-[11px] text-rose-600 hover:text-rose-700 font-medium cursor-pointer"
+              >
+                Hapus TTD Saksi
+              </button>
+            </div>
+            <SignaturePad
+              ref="signaturePadSaksiRef"
+              :read-only="isReadOnly"
+              @change="onSignatureSaksiChange"
+              @update:signature="onSignatureSaksiChange"
+            />
+          </div>
+        </div>
+
         <!-- 5. Tombol Aksi Simpan Consent -->
         <div class="rounded-2xl bg-white p-4 sm:p-5 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="text-[10px] text-gray-400 flex items-center gap-1.5">
@@ -1067,6 +1139,61 @@
           />
         </div>
 
+        <!-- 8.B Signature Pad Saksi Pihak Keluarga S04.1 (Opsional) -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
+            <div>
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-bold text-gray-800 block">
+                  Tanda Tangan Saksi (Pihak Keluarga)
+                </label>
+                <span class="text-[10px] font-semibold bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">
+                  Opsional
+                </span>
+              </div>
+              <p class="text-[11px] text-gray-400 mt-0.5">
+                Dapat diisi oleh anggota keluarga/kerabat yang mendampingi pasien
+              </p>
+            </div>
+            <span v-if="isS041ReadOnly" class="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+              Dokumen Telah Sah
+            </span>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">
+              Nama Saksi (Keluarga)
+            </label>
+            <input
+              type="text"
+              v-model="formS041.SAKSI_NAMA"
+              :disabled="isS041ReadOnly"
+              placeholder="Nama lengkap saksi keluarga"
+              class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white focus:outline-none focus:ring-1 focus:ring-amber-500 disabled:bg-gray-100 text-xs font-medium"
+            />
+          </div>
+
+          <div class="space-y-1.5 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-gray-600">Goresan Tanda Tangan Saksi:</span>
+              <button
+                v-if="!isS041ReadOnly && (formS041.TTD_SAKSI_BASE64 || formS041.SAKSI_NAMA)"
+                type="button"
+                @click="clearS041SaksiSignature"
+                class="text-[11px] text-rose-600 hover:text-rose-700 font-medium cursor-pointer"
+              >
+                Hapus TTD Saksi
+              </button>
+            </div>
+            <SignaturePad
+              ref="signaturePadS041SaksiRef"
+              :read-only="isS041ReadOnly"
+              @change="onS041SignatureSaksiChange"
+              @update:signature="onS041SignatureSaksiChange"
+            />
+          </div>
+        </div>
+
         <!-- 9. Tombol Simpan Form S04.1 -->
         <div class="rounded-2xl bg-white p-4 sm:p-5 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="text-[10px] text-gray-400 flex items-center gap-1.5">
@@ -1175,6 +1302,7 @@ const patientData = ref(null)
 const consentRecord = ref(null)
 const activeTemplate = ref(null)
 const signaturePadRef = ref(null)
+const signaturePadSaksiRef = ref(null)
 
 const form = reactive({
   NOPEN: '',
@@ -1190,6 +1318,9 @@ const form = reactive({
   PRIVASI_KHUSUS: '',
   SETUJU_PERNYATAAN: 0,
   TTD_PASIEN_BASE64: '',
+  SAKSI_NAMA: '',
+  SAKSI_HUBUNGAN: '',
+  TTD_SAKSI_BASE64: '',
   LOKASI_KOORDINAT: '-7.740337, 109.995818'
 })
 
@@ -1197,6 +1328,7 @@ const form = reactive({
 const s041InfoData = ref(null)
 const s041Record = ref(null)
 const signaturePadS041Ref = ref(null)
+const signaturePadS041SaksiRef = ref(null)
 
 const formS041 = reactive({
   NOPEN: '',
@@ -1214,6 +1346,8 @@ const formS041 = reactive({
   SETUJU_ASURANSI_LAIN: 1,
   SETUJU_PERNYATAAN: 0,
   TTD_PASIEN_BASE64: '',
+  SAKSI_NAMA: '',
+  TTD_SAKSI_BASE64: '',
   LOKASI_KOORDINAT: '-7.740337, 109.995818'
 })
 
@@ -1535,8 +1669,30 @@ const onSignatureChange = (dataUrl) => {
   form.TTD_PASIEN_BASE64 = dataUrl
 }
 
+const onSignatureSaksiChange = (dataUrl) => {
+  form.TTD_SAKSI_BASE64 = dataUrl
+}
+
+const clearSaksiSignature = () => {
+  form.TTD_SAKSI_BASE64 = ''
+  if (signaturePadSaksiRef.value) {
+    signaturePadSaksiRef.value.clear()
+  }
+}
+
 const onS041SignatureChange = (dataUrl) => {
   formS041.TTD_PASIEN_BASE64 = dataUrl
+}
+
+const onS041SignatureSaksiChange = (dataUrl) => {
+  formS041.TTD_SAKSI_BASE64 = dataUrl
+}
+
+const clearS041SaksiSignature = () => {
+  formS041.TTD_SAKSI_BASE64 = ''
+  if (signaturePadS041SaksiRef.value) {
+    signaturePadS041SaksiRef.value.clear()
+  }
 }
 
 const onS041PemberiChange = (val) => {
@@ -1758,12 +1914,18 @@ const loadDetailConsent = async (nopen) => {
         form.PRIVASI_KHUSUS = consentRecord.value.PRIVASI_KHUSUS || ''
         form.TTD_PASIEN_BASE64 = consentRecord.value.TTD_PASIEN_BASE64 || ''
         form.SETUJU_PERNYATAAN = (consentRecord.value.STATUS === 1 || consentRecord.value.TTD_PASIEN_BASE64) ? 1 : 0
+        form.SAKSI_NAMA = consentRecord.value.SAKSI_NAMA || ''
+        form.SAKSI_HUBUNGAN = consentRecord.value.SAKSI_HUBUNGAN || ''
+        form.TTD_SAKSI_BASE64 = consentRecord.value.TTD_SAKSI_BASE64 || ''
       } else {
         form.IS_WALI = 0
         form.NAMA_PENANGGUNG_JAWAB = patientData.value?.NAMA || ''
         form.HUBUNGAN = 'Diri Sendiri'
         form.TTD_PASIEN_BASE64 = ''
         form.SETUJU_PERNYATAAN = 0
+        form.SAKSI_NAMA = ''
+        form.SAKSI_HUBUNGAN = ''
+        form.TTD_SAKSI_BASE64 = ''
       }
 
       // Muat template klausul dari database
@@ -1774,6 +1936,12 @@ const loadDetailConsent = async (nopen) => {
       if (signaturePadRef.value && form.TTD_PASIEN_BASE64) {
         signaturePadRef.value.loadFromDataURL(
           form.TTD_PASIEN_BASE64,
+          isReadOnly.value
+        )
+      }
+      if (signaturePadSaksiRef.value && form.TTD_SAKSI_BASE64) {
+        signaturePadSaksiRef.value.loadFromDataURL(
+          form.TTD_SAKSI_BASE64,
           isReadOnly.value
         )
       }
@@ -1820,6 +1988,8 @@ const loadDetailS041 = async (nopen) => {
         formS041.SETUJU_ASURANSI_LAIN = rec.SETUJU_ASURANSI_LAIN ?? 1
         formS041.TTD_PASIEN_BASE64 = rec.TTD_PASIEN_BASE64 || ''
         formS041.SETUJU_PERNYATAAN = (rec.STATUS === 1 || rec.TTD_PASIEN_BASE64) ? 1 : 0
+        formS041.SAKSI_NAMA = rec.SAKSI_NAMA || ''
+        formS041.TTD_SAKSI_BASE64 = rec.TTD_SAKSI_BASE64 || ''
       } else {
         formS041.PEMBERI_PERSETUJUAN = 1
         formS041.PENANGGUNG_JAWAB_ID = null
@@ -1831,12 +2001,20 @@ const loadDetailS041 = async (nopen) => {
         formS041.NAIK_KE_KELAS = 'Kelas 1'
         formS041.TTD_PASIEN_BASE64 = ''
         formS041.SETUJU_PERNYATAAN = 0
+        formS041.SAKSI_NAMA = ''
+        formS041.TTD_SAKSI_BASE64 = ''
       }
 
       await nextTick()
       if (signaturePadS041Ref.value && formS041.TTD_PASIEN_BASE64) {
         signaturePadS041Ref.value.loadFromDataURL(
           formS041.TTD_PASIEN_BASE64,
+          isS041ReadOnly.value
+        )
+      }
+      if (signaturePadS041SaksiRef.value && formS041.TTD_SAKSI_BASE64) {
+        signaturePadS041SaksiRef.value.loadFromDataURL(
+          formS041.TTD_SAKSI_BASE64,
           isS041ReadOnly.value
         )
       }
@@ -1877,6 +2055,10 @@ const loadTemplateData = async (kode) => {
 const submitConsent = async () => {
   if (!form.TTD_PASIEN_BASE64 && signaturePadRef.value) {
     form.TTD_PASIEN_BASE64 = signaturePadRef.value.toDataURL()
+  }
+
+  if (!form.TTD_SAKSI_BASE64 && signaturePadSaksiRef.value) {
+    form.TTD_SAKSI_BASE64 = signaturePadSaksiRef.value.toDataURL() || ''
   }
 
   if (!form.SETUJU_PERNYATAAN) {
@@ -1920,6 +2102,9 @@ const submitConsent = async () => {
       SETUJU_ATURAN_RS: 1,
       PRIVASI_KHUSUS: form.PRIVASI_KHUSUS || '',
       TTD_PASIEN_BASE64: form.TTD_PASIEN_BASE64,
+      SAKSI_NAMA: form.SAKSI_NAMA || '',
+      SAKSI_HUBUNGAN: form.SAKSI_HUBUNGAN || '',
+      TTD_SAKSI_BASE64: form.TTD_SAKSI_BASE64 || '',
       LOKASI_KOORDINAT: form.LOKASI_KOORDINAT || '-7.740337, 109.995818'
     }
 
@@ -1945,6 +2130,10 @@ const submitConsent = async () => {
 const submitSelisihBiaya = async () => {
   if (!formS041.TTD_PASIEN_BASE64 && signaturePadS041Ref.value) {
     formS041.TTD_PASIEN_BASE64 = signaturePadS041Ref.value.toDataURL()
+  }
+
+  if (!formS041.TTD_SAKSI_BASE64 && signaturePadS041SaksiRef.value) {
+    formS041.TTD_SAKSI_BASE64 = signaturePadS041SaksiRef.value.toDataURL() || ''
   }
 
   if (!formS041.SETUJU_PERNYATAAN) {
@@ -1985,6 +2174,8 @@ const submitSelisihBiaya = async () => {
       SETUJU_TARIF_MANDIRI: 1,
       SETUJU_ASURANSI_LAIN: 1,
       TTD_PASIEN_BASE64: formS041.TTD_PASIEN_BASE64,
+      SAKSI_NAMA: formS041.SAKSI_NAMA || '',
+      TTD_SAKSI_BASE64: formS041.TTD_SAKSI_BASE64 || '',
       STATUS: 2, // Simpan Draft Pasien
       LOKASI_KOORDINAT: formS041.LOKASI_KOORDINAT || form.LOKASI_KOORDINAT || '-7.740337, 109.995818'
     }
