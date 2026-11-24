@@ -141,7 +141,7 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-const MAX_MENU_AKTIF = 11
+const MAX_MENU_AKTIF = 12
 
 // ─── Import ikon final 3D via glob (aman: hanya file yang ada yang di-import) ──
 const menuIcons = import.meta.glob('../assets/menu-icons/*.png', { eager: true })
@@ -203,6 +203,17 @@ const semuaMenu = ref([
     bgClass: 'bg-teal-50 text-teal-600',
     iconClass: 'text-teal-600',
     iconComponent: createIcon(['M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2', 'M12 11h4', 'M12 16h4', 'M8 11h.01', 'M8 16h.01'])
+  },
+  {
+    id: '/e-consent',
+    to: '/e-consent',
+    slug: 'e-consent',
+    iconGagal: false,
+    label: 'e-Consent',
+    description: 'Persetujuan Medis',
+    bgClass: 'bg-emerald-50 text-emerald-600',
+    iconClass: 'text-emerald-600',
+    iconComponent: createIcon(['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'])
   },
   {
     id: '/antrian-farmasi',

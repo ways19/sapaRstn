@@ -65,7 +65,7 @@ const routes = [
         path: 'antrian-farmasi',
         name: 'AntrianFarmasi',
         component: () => import('../views/AntrianFarmasiView.vue'),
-        meta: { title: 'Antrian Farmasi', requiresAuth: false }
+        meta: { title: 'Antrean Apotek', requiresAuth: false }
       },
       {
         path: 'hasil-radiologi',
@@ -98,6 +98,13 @@ const routes = [
         meta: { title: 'Preview Dokumen', requiresAuth: true }
       },
       {
+        path: 'e-consent',
+        alias: 'general-consent',
+        name: 'EConsent',
+        component: () => import('../views/GeneralConsentView.vue'),
+        meta: { title: 'e-Consent', requiresAuth: true }
+      },
+      {
         path: 'profil',
         name: 'Profile',
         component: () => import('../views/ProfileView.vue'),
@@ -118,6 +125,14 @@ const routes = [
     ]
   },
 
+  // Halaman Publik Verifikasi TTE Dokumen (QR Code Scan - Universal Dokumen Medis RSUD)
+  {
+    path: '/verify/:uuid',
+    name: 'VerifyDocument',
+    component: () => import('../views/VerifyDocumentView.vue'),
+    meta: { title: 'Verifikasi Dokumen TTE - RSUD R.A.A. Tjokronegoro', requiresAuth: false }
+  },
+
   // 404
   {
     path: '/:pathMatch(.*)*',
@@ -128,6 +143,12 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes
+})
+
+router.afterEach((to) => {
+  if (to.meta?.title) {
+    document.title = to.meta.title
+  }
 })
 
 // Navigation guard
@@ -142,6 +163,27 @@ router.beforeEach((to, from, next) => {
   } else {
     next()
   }
+})
+
+// Tangani kegagalan muat chunk JS lama setelah deploy versi baru di PWA
+router.onError((error, to) => {
+  const message = error?.message || ''
+  const isChunkError =
+    /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|error loading dynamically imported module/i.test(
+      message
+    )
+  if (!isChunkError) return
+
+  const key = 'sapa_rstn_chunk_reload'
+  const now = Date.now()
+  try {
+    const prev = JSON.parse(sessionStorage.getItem(key) || 'null')
+    if (prev && prev.path === to.fullPath && now - prev.at < 30000) return
+    sessionStorage.setItem(key, JSON.stringify({ path: to.fullPath, at: now }))
+  } catch {
+    // Abaikan jika sessionStorage tidak tersedia
+  }
+  window.location.assign(to.fullPath)
 })
 
 export default router

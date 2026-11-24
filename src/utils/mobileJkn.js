@@ -31,4 +31,3 @@ export function openMobileJknAndroid() {
 export function openMobileJknIOS() {
   window.open(APP_STORE_URL, '_blank', 'noopener,noreferrer')
 }
-

@@ -138,17 +138,11 @@
               class="w-full h-full object-contain drop-shadow-sm group-hover:scale-105 transition-transform duration-150"
               @error="lainnyaIconGagal = true"
             />
-            <svg
+            <component
               v-else
+              :is="iconLainnya"
               class="w-6 h-6 sm:w-7 sm:h-7 text-gray-500"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <circle cx="8" cy="8" r="2.5"/>
-              <circle cx="16" cy="8" r="2.5"/>
-              <circle cx="8" cy="16" r="2.5"/>
-              <circle cx="16" cy="16" r="2.5"/>
-            </svg>
+            />
           </div>
 
           <!-- Label -->
@@ -169,7 +163,7 @@
         </div>
         <h3 class="text-base sm:text-lg font-bold">Ingin Melakukan Pendaftaran Online & Cek Antrian?</h3>
         <p class="text-xs text-gray-300 max-w-lg leading-relaxed">
-          Masuk dengan Nomor Rekam Medis & Tanggal Lahir untuk mengakses Pendaftaran Poli, Riwayat Reservasi, Antrian Farmasi, dan Hasil Radiologi.
+          Masuk dengan Nomor Rekam Medis & Tanggal Lahir untuk mengakses Pendaftaran Poli, Riwayat Reservasi, Antrean Apotek, dan Hasil Radiologi.
         </p>
       </div>
       <router-link
@@ -185,59 +179,204 @@
     <div v-if="authStore.isAuthenticated" class="grid md:grid-cols-2 gap-5 sm:gap-6">
       <!-- Status Card -->
       <div class="p-5 sm:p-7 border border-gray-100/90 rounded-2xl shadow-sm bg-white flex flex-col gap-4">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
               </svg>
             </div>
-            <div>
+            <div class="min-w-0">
               <h3 class="font-bold text-gray-800 text-sm sm:text-base">Status Antrian Hari Ini</h3>
-              <p class="text-[11px] text-gray-400">Informasi antrian poliklinik & farmasi</p>
+              <p class="text-[11px] text-gray-400 truncate">Informasi antrian poliklinik &amp; apotek</p>
             </div>
           </div>
-          <router-link to="/antrian-farmasi" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
-            Cek Antrian &rarr;
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              @click="fetchDashboardSummary(true)"
+              :disabled="loadingSummary"
+              class="w-7 h-7 rounded-lg bg-gray-50 hover:bg-emerald-50 text-gray-400 hover:text-emerald-600 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+              title="Muat ulang status antrian"
+            >
+              <svg class="w-3.5 h-3.5" :class="loadingSummary ? 'animate-spin text-emerald-600' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </button>
+            <router-link to="/antrian-farmasi" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+              Cek Antrian &rarr;
+            </router-link>
+          </div>
+        </div>
+
+        <!-- Loading State -->
+        <div v-if="loadingSummary && !antrianFarmasi && todayPoliQueues.length === 0" class="bg-gray-50/80 border border-gray-100 rounded-xl p-6 flex flex-col items-center justify-center gap-2 text-gray-400">
+          <svg class="w-6 h-6 animate-spin text-emerald-600" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="opacity-75"/></svg>
+          <span class="text-xs font-medium">Memuat status antrian...</span>
+        </div>
+
+        <!-- Active Queue List (Farmasi + Poli Hari Ini) -->
+        <div v-else-if="antrianFarmasi || todayPoliQueues.length > 0" class="space-y-3">
+          <!-- Antrian Farmasi Aktif -->
+          <router-link
+            v-if="antrianFarmasi"
+            to="/antrian-farmasi"
+            class="block rounded-xl p-4 bg-gradient-to-br from-teal-50/90 to-emerald-50/60 border border-teal-100 hover:border-teal-300 transition-all group"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="space-y-1 min-w-0">
+                <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-teal-700">
+                  <span class="w-2 h-2 rounded-full" :class="farmasiStatusMeta.dotClass"></span>
+                  Antrean Apotek
+                </span>
+                <p class="text-2xl font-black text-teal-800 tracking-tight leading-none">
+                  {{ antrianFarmasi.loket }}-{{ antrianFarmasi.nomor }}
+                </p>
+                <p class="text-xs font-medium text-teal-700/90">
+                  {{ getLoketLabel(antrianFarmasi.loket) }}
+                </p>
+              </div>
+              <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <span
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold border"
+                  :class="farmasiStatusMeta.badgeClass"
+                >
+                  {{ farmasiStatusMeta.label }}
+                </span>
+                <span class="text-[11px] text-gray-500 font-medium">
+                  Panggilan: <strong class="text-gray-700">{{ antrianFarmasi.panggilanTerakhir || '-' }}</strong>
+                </span>
+              </div>
+            </div>
+          </router-link>
+
+          <!-- Antrian Poliklinik Hari Ini -->
+          <router-link
+            v-for="item in todayPoliQueues.slice(0, 2)"
+            :key="item.kodeBooking"
+            to="/riwayat-reservasi"
+            class="block rounded-xl p-3.5 bg-blue-50/50 border border-blue-100 hover:border-blue-300 transition-all"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex flex-col items-center justify-center shrink-0 shadow-xs">
+                  <span class="text-[9px] font-semibold uppercase opacity-80 leading-none">Antrian</span>
+                  <span class="text-base font-black leading-tight mt-0.5">{{ item.NOMOR_ANTRIAN || '-' }}</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700">Poliklinik Hari Ini</span>
+                    <span v-if="item.isBpjs" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-bold">BPJS</span>
+                  </div>
+                  <p class="text-xs sm:text-sm font-bold text-gray-800 truncate">{{ item.namaPoli }}</p>
+                  <p class="text-[11px] text-gray-500 truncate">{{ item.namaDokter }}</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="inline-block px-2 py-0.5 rounded-md bg-white border border-blue-100 text-[11px] font-bold text-blue-700 font-mono">
+                  {{ item.ESTIMASI_PELAYANAN ? formatJamEstimasi(item.ESTIMASI_PELAYANAN) + ' WIB' : (item.JAM_PRAKTEK || '-') }}
+                </span>
+                <p class="text-[10px] text-gray-400 mt-1 font-mono">{{ item.kodeBooking }}</p>
+              </div>
+            </div>
           </router-link>
         </div>
-        <div class="bg-gray-50/80 border border-gray-100 rounded-xl p-6 flex flex-col items-center justify-center text-center gap-2">
+
+        <!-- Empty State -->
+        <div v-else class="bg-gray-50/80 border border-gray-100 rounded-xl p-6 flex flex-col items-center justify-center text-center gap-2">
           <div class="w-10 h-10 rounded-full bg-gray-200/60 flex items-center justify-center text-gray-400">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/>
             </svg>
           </div>
           <p class="text-gray-600 font-semibold text-xs sm:text-sm">Tidak ada antrian aktif saat ini</p>
-          <p class="text-gray-400 text-[11px]">Daftar pemeriksaan untuk mendapatkan nomor antrian</p>
+          <p class="text-gray-400 text-[11px]">
+            {{ farmasiWaitingMsg || 'Daftar pemeriksaan untuk mendapatkan nomor antrian' }}
+          </p>
         </div>
       </div>
 
       <!-- Jadwal Card -->
       <div class="p-5 sm:p-7 border border-gray-100/90 rounded-2xl shadow-sm bg-white flex flex-col gap-4">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
               </svg>
             </div>
-            <div>
+            <div class="min-w-0">
               <h3 class="font-bold text-gray-800 text-sm sm:text-base">Jadwal Reservasi</h3>
-              <p class="text-[11px] text-gray-400">Kunjungan atau kontrol dokter berikutnya</p>
+              <p class="text-[11px] text-gray-400 truncate">Kunjungan atau kontrol dokter berikutnya</p>
             </div>
           </div>
-          <router-link to="/riwayat-reservasi" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+          <router-link to="/riwayat-reservasi" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 shrink-0">
             Lihat Semua &rarr;
           </router-link>
         </div>
-        <div class="bg-gray-50/80 border border-gray-100 rounded-xl p-6 flex flex-col items-center justify-center text-center gap-2">
+
+        <!-- Loading State -->
+        <div v-if="loadingSummary && upcomingReservasi.length === 0" class="bg-gray-50/80 border border-gray-100 rounded-xl p-6 flex flex-col items-center justify-center gap-2 text-gray-400">
+          <svg class="w-6 h-6 animate-spin text-amber-500" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="opacity-75"/></svg>
+          <span class="text-xs font-medium">Memuat jadwal reservasi...</span>
+        </div>
+
+        <!-- Upcoming Reservation List -->
+        <div v-else-if="upcomingReservasi.length > 0" class="space-y-2.5">
+          <router-link
+            v-for="item in upcomingReservasi.slice(0, 3)"
+            :key="item.kodeBooking"
+            to="/riwayat-reservasi"
+            class="block rounded-xl p-3.5 border transition-all hover:shadow-xs"
+            :class="item.isToday ? 'bg-emerald-50/60 border-emerald-200 hover:border-emerald-300' : 'bg-gray-50/70 border-gray-100 hover:border-amber-200'"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span
+                    v-if="item.isToday"
+                    class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold"
+                  >
+                    Hari Ini
+                  </span>
+                  <span
+                    class="px-2 py-0.5 rounded-md text-[10px] font-bold"
+                    :class="item.isBpjs ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+                  >
+                    {{ item.isBpjs ? 'Kontrol BPJS' : (item.caraBayar || 'UMUM') }}
+                  </span>
+                  <span class="text-[11px] font-mono font-bold text-gray-500">
+                    #{{ item.kodeBooking }}
+                  </span>
+                </div>
+                <p class="text-xs sm:text-sm font-bold text-gray-800 truncate">{{ item.namaPoli }}</p>
+                <p class="text-[11px] text-gray-500 truncate">{{ item.namaDokter }}</p>
+                <p class="text-[11px] font-semibold" :class="item.isToday ? 'text-emerald-700' : 'text-amber-700'">
+                  {{ formatJadwalDisplay(item.TANGGALKUNJUNGAN, item.ESTIMASI_PELAYANAN || item.JAM_PRAKTEK) }}
+                </p>
+              </div>
+              <div class="px-2.5 py-1.5 rounded-xl bg-white border border-gray-200/80 text-center shrink-0 min-w-[54px]">
+                <span class="block text-[9px] font-semibold text-gray-400 uppercase">No.</span>
+                <span class="text-sm font-black text-gray-800">{{ item.NOMOR_ANTRIAN || '-' }}</span>
+              </div>
+            </div>
+          </router-link>
+        </div>
+
+        <!-- Empty State -->
+        <div v-else class="bg-gray-50/80 border border-gray-100 rounded-xl p-6 flex flex-col items-center justify-center text-center gap-2">
           <div class="w-10 h-10 rounded-full bg-gray-200/60 flex items-center justify-center text-gray-400">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
             </svg>
           </div>
           <p class="text-gray-600 font-semibold text-xs sm:text-sm">Belum ada jadwal terdaftar</p>
-          <p class="text-gray-400 text-[11px]">Jadwal kontrol dokter Anda akan ditampilkan di sini</p>
+          <p class="text-gray-400 text-[11px]">
+            <template v-if="allReservasi.length > 0">
+              Terdapat {{ allReservasi.length }} riwayat kunjungan sebelumnya di halaman Reservasi.
+            </template>
+            <template v-else>
+              Jadwal kontrol dokter Anda akan ditampilkan di sini
+            </template>
+          </p>
         </div>
       </div>
     </div>
@@ -262,17 +401,24 @@
 </template>
 
 <script setup>
-import { computed, h, onMounted, ref } from 'vue'
-import { useAuthStore } from '../stores/auth'
+import { ref, computed, h, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import api from '../services/api'
+import { useAuthStore } from '../stores/auth'
+import {
+  mergeAndSortReservasi,
+  formatJadwalDisplay,
+  formatJamEstimasi,
+  getFarmasiStatusMeta,
+  getLoketLabel
+} from '../utils/reservasi'
 
+const DASHBOARD_POLL_MS = 30000
 const authStore = useAuthStore()
 const router = useRouter()
 
-// Key localStorage untuk kustomisasi menu (konsisten dengan KustomisasiMenuBerandaView)
+// Key localStorage untuk kustomisasi menu
 const STORAGE_KEY_MENU = 'sapa_menu_beranda'
-
-// State menu aktif tersimpan (array of id/route path)
 const menuAktifTersimpan = ref(null)
 
 // ─── Import ikon final 3D via glob (aman: hanya file yang ada yang di-import) ──
@@ -284,16 +430,8 @@ function getMenuIconSrc(slug) {
   return match ? match[1].default : null
 }
 
-// Src & fallback state untuk item "Lainnya" (hardcoded slug)
 const lainnyaSrc = getMenuIconSrc('lainnya')
 const lainnyaIconGagal = ref(false)
-
-onMounted(() => {
-  if (authStore.isAuthenticated) {
-    authStore.fetchProfile()
-    loadMenuTersimpan()
-  }
-})
 
 function loadMenuTersimpan() {
   try {
@@ -309,6 +447,130 @@ function loadMenuTersimpan() {
   }
 }
 
+const loadingSummary = ref(false)
+const antrianFarmasi = ref(null)
+const farmasiWaitingMsg = ref('')
+const reservasiList = ref([])
+const bpjsKontrol = ref(null)
+let dashboardPollTimer = null
+
+const farmasiStatusMeta = computed(() => getFarmasiStatusMeta(antrianFarmasi.value?.status))
+const allReservasi = computed(() => mergeAndSortReservasi(reservasiList.value, bpjsKontrol.value))
+const todayPoliQueues = computed(() => allReservasi.value.filter((item) => item.isToday))
+const upcomingReservasi = computed(() =>
+  allReservasi.value.filter((item) => item.isToday || !item.isExpired)
+)
+
+async function fetchDashboardSummary(showLoading = true) {
+  if (!authStore.isAuthenticated) return
+  const norm = authStore.userNorm || authStore.userName
+  if (showLoading) loadingSummary.value = true
+
+  const [farmasiRes, reservasiRes, bpjsRes] = await Promise.allSettled([
+    norm ? api.get('/publik/antrian-farmasi', { params: { norm } }) : Promise.resolve(null),
+    api.get('/daftar-umum/list-reservasi'),
+    api.get('/resume-medis/kontrol-bpjs')
+  ])
+
+  if (farmasiRes.status === 'fulfilled' && farmasiRes.value?.data) {
+    const res = farmasiRes.value.data
+    const isOk = String(res.code) === '200'
+    if (isOk && res.data && res.data.loket && res.data.nomor) {
+      antrianFarmasi.value = res.data
+      farmasiWaitingMsg.value = ''
+    } else {
+      antrianFarmasi.value = null
+      farmasiWaitingMsg.value = isOk && res.message ? res.message : ''
+    }
+  } else if (showLoading) {
+    antrianFarmasi.value = null
+    farmasiWaitingMsg.value = ''
+  }
+
+  if (
+    reservasiRes.status === 'fulfilled' &&
+    String(reservasiRes.value?.data?.code) === '200' &&
+    Array.isArray(reservasiRes.value.data.data)
+  ) {
+    reservasiList.value = reservasiRes.value.data.data
+  } else if (showLoading) {
+    reservasiList.value = []
+  }
+
+  if (bpjsRes.status === 'fulfilled' && bpjsRes.value?.data) {
+    const code = bpjsRes.value.data.code
+    const data = bpjsRes.value.data.data
+    const tidakAdaData =
+      String(code) !== '200' ||
+      data === null ||
+      data === undefined ||
+      (Array.isArray(data) && data.length === 0) ||
+      (typeof data === 'object' && !Array.isArray(data) && Object.keys(data).length === 0)
+    bpjsKontrol.value = !tidakAdaData ? data : null
+  } else if (showLoading) {
+    bpjsKontrol.value = null
+  }
+
+  if (showLoading) loadingSummary.value = false
+}
+
+function stopDashboardPolling() {
+  if (dashboardPollTimer) {
+    clearInterval(dashboardPollTimer)
+    dashboardPollTimer = null
+  }
+}
+
+function startDashboardPolling() {
+  stopDashboardPolling()
+  if (!authStore.isAuthenticated) return
+  dashboardPollTimer = setInterval(() => {
+    if (authStore.isAuthenticated && document.visibilityState === 'visible') {
+      fetchDashboardSummary(false)
+    }
+  }, DASHBOARD_POLL_MS)
+}
+
+function onDashboardVisibilityChange() {
+  if (authStore.isAuthenticated && document.visibilityState === 'visible') {
+    fetchDashboardSummary(false)
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', onDashboardVisibilityChange)
+  if (authStore.isAuthenticated) {
+    authStore.fetchProfile()
+    loadMenuTersimpan()
+    fetchDashboardSummary(true)
+    startDashboardPolling()
+  }
+})
+
+onUnmounted(() => {
+  stopDashboardPolling()
+  document.removeEventListener('visibilitychange', onDashboardVisibilityChange)
+})
+
+watch(
+  () => authStore.isAuthenticated,
+  (loggedIn) => {
+    if (loggedIn) {
+      authStore.fetchProfile()
+      loadMenuTersimpan()
+      fetchDashboardSummary(true)
+      startDashboardPolling()
+    } else {
+      stopDashboardPolling()
+      antrianFarmasi.value = null
+      farmasiWaitingMsg.value = ''
+      reservasiList.value = []
+      bpjsKontrol.value = null
+      menuAktifTersimpan.value = null
+    }
+  }
+)
+
 const greeting = computed(() => {
   const hour = new Date().getHours()
   if (hour < 12) return '🌅 Selamat Pagi'
@@ -317,18 +579,176 @@ const greeting = computed(() => {
   return '🌙 Selamat Malam'
 })
 
-function createIcon(paths) {
+// Helper pembentuk komponen SVG kustom presisi tinggi
+function createSvgIcon(elements, customViewBox = '0 0 24 24') {
   return {
     render() {
       return h('svg', {
-        viewBox: '0 0 24 24',
+        viewBox: customViewBox,
         fill: 'none',
         stroke: 'currentColor',
-        'stroke-width': '2',
+        'stroke-width': '1.8',
         'stroke-linecap': 'round',
-        'stroke-linejoin': 'round'
-      }, paths.map(d => h('path', { d })))
+        'stroke-linejoin': 'round',
+        class: 'w-6 h-6 sm:w-7 sm:h-7'
+      }, elements)
     }
+  }
+}
+
+// 1. Daftar Online: Dokumen dengan badge lingkaran tambah (+) di sudut kanan bawah
+const iconDaftarOnline = createSvgIcon([
+  h('path', { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h5' }),
+  h('path', { d: 'M14 2v5h5' }),
+  h('path', { d: 'M7 9h7' }),
+  h('path', { d: 'M7 13h4' }),
+  h('circle', { cx: '17', cy: '17', r: '4', stroke: 'currentColor', 'stroke-width': '1.8' }),
+  h('path', { d: 'M17 15v4' }),
+  h('path', { d: 'M15 17h4' })
+])
+
+// 2. Jadwal Dokter: Kalender dengan binder rings dan badge lingkaran jam
+const iconJadwalDokter = createSvgIcon([
+  h('path', { d: 'M8 2v3' }),
+  h('path', { d: 'M16 2v3' }),
+  h('path', { d: 'M20 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7' }),
+  h('path', { d: 'M22 11V6a2 2 0 0 0-2-2' }),
+  h('path', { d: 'M2 9h20' }),
+  h('path', { d: 'M6.5 13h.01' }),
+  h('path', { d: 'M10.5 13h.01' }),
+  h('path', { d: 'M6.5 17h.01' }),
+  h('circle', { cx: '17', cy: '17', r: '4', stroke: 'currentColor', 'stroke-width': '1.8' }),
+  h('path', { d: 'M17 15.2v2l1.5.8' })
+])
+
+// 3. Reservasi: Clipboard berkas dengan centang dan badge lingkaran centang
+const iconReservasi = createSvgIcon([
+  h('path', { d: 'M9 3H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h5' }),
+  h('path', { d: 'M15 3h2a2 2 0 0 1 2 2v6' }),
+  h('rect', { x: '9', y: '2', width: '6', height: '3', rx: '1' }),
+  h('path', { d: 'M8 11.5l2 2 4.5-4.5' }),
+  h('circle', { cx: '17', cy: '17', r: '4', stroke: 'currentColor', 'stroke-width': '1.8' }),
+  h('path', { d: 'M15.5 17l1 1 2-2' })
+])
+
+// 4. e-Consent: Perisai pelindung dengan badge lingkaran centang
+const iconEConsent = createSvgIcon([
+  h('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }),
+  h('circle', { cx: '12', cy: '11.5', r: '3.6', stroke: 'currentColor', 'stroke-width': '1.6' }),
+  h('path', { d: 'M10.7 11.5l1 1 1.8-1.8' })
+])
+
+// 5. Antrean Apotek: Botol obat/sirup dengan tutup dan lambang palang farmasi
+const iconAntreanApotek = createSvgIcon([
+  h('rect', { x: '8.5', y: '2', width: '7', height: '2.5', rx: '1' }),
+  h('rect', { x: '5', y: '6.5', width: '14', height: '15', rx: '3.5' }),
+  h('path', { d: 'M12 10.5v6' }),
+  h('path', { d: 'M9 13.5h6' }),
+  h('path', { d: 'M15.5 4.5l3.2 2.2' })
+])
+
+// 6. Radiologi: Kotak frame sinar-X dengan radiasi sinar 8 arah
+const iconRadiologi = createSvgIcon([
+  h('rect', { x: '3', y: '3', width: '18', height: '18', rx: '4.5' }),
+  h('circle', { cx: '12', cy: '12', r: '2.8' }),
+  h('path', { d: 'M12 5.5v2.2' }),
+  h('path', { d: 'M12 16.3v2.2' }),
+  h('path', { d: 'M5.5 12h2.2' }),
+  h('path', { d: 'M16.3 12h2.2' }),
+  h('path', { d: 'M7.5 7.5l1.6 1.6' }),
+  h('path', { d: 'M14.9 14.9l1.6 1.6' }),
+  h('path', { d: 'M7.5 16.5l1.6-1.6' }),
+  h('path', { d: 'M14.9 9.1l1.6-1.6' })
+])
+
+// 7. Laboratorium: Tabung Erlenmeyer reaksi kimia & level cairan
+const iconLaboratorium = createSvgIcon([
+  h('path', { d: 'M9 3h6' }),
+  h('path', { d: 'M10 3v5.5L4.8 18.2A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.8L14 8.5V3' }),
+  h('path', { d: 'M7.2 15h9.6' }),
+  h('circle', { cx: '9.8', cy: '17.8', r: '0.8', fill: 'currentColor' }),
+  h('circle', { cx: '14.2', cy: '16.8', r: '0.8', fill: 'currentColor' })
+])
+
+// 8. Resume Medis: Map berkas rekam medis dengan lambang palang kesehatan
+const iconResumeMedis = createSvgIcon([
+  h('path', { d: 'M3 7v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-7l-2-2H5a2 2 0 0 0-2 2z' }),
+  h('circle', { cx: '13', cy: '14.5', r: '3.6', stroke: 'currentColor', 'stroke-width': '1.6' }),
+  h('path', { d: 'M13 12.8v3.4' }),
+  h('path', { d: 'M11.3 14.5h3.4' })
+])
+
+// 9. Tagihan: Lembar bukti tagihan/kuitansi berigi dengan koin "Rp"
+const iconTagihan = {
+  render() {
+    return h('svg', {
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '1.8',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      class: 'w-6 h-6 sm:w-7 sm:h-7'
+    }, [
+      h('path', { d: 'M14 2H6a2 2 0 0 0-2 2v16l2.5-1.5L9 20l2.5-1.5V13' }),
+      h('path', { d: 'M14 2v5h5' }),
+      h('path', { d: 'M19 7v6' }),
+      h('path', { d: 'M7 8h4' }),
+      h('path', { d: 'M7 12h2' }),
+      h('circle', { cx: '16.5', cy: '16.5', r: '4.5', stroke: 'currentColor', 'stroke-width': '1.8' }),
+      h('text', {
+        x: '16.5',
+        y: '18.1',
+        'text-anchor': 'middle',
+        'font-size': '4.2',
+        'font-family': 'sans-serif',
+        'font-weight': 'bold',
+        fill: 'currentColor',
+        stroke: 'none'
+      }, 'Rp')
+    ])
+  }
+}
+
+// 10. Info Kamar: Tempat tidur rawat inap dengan bantal dan tiang infus
+const iconInfoKamar = createSvgIcon([
+  h('path', { d: 'M2 13v6' }),
+  h('path', { d: 'M18 14v5' }),
+  h('path', { d: 'M2 15h16' }),
+  h('path', { d: 'M5 12.5a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v1.5H5v-1.5z' }),
+  h('path', { d: 'M10 13v-1a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2' }),
+  h('path', { d: 'M21 5v14' }),
+  h('path', { d: 'M19.5 5h3' }),
+  h('rect', { x: '20', y: '7', width: '2', height: '2.5', rx: '0.5' })
+])
+
+// 11. Edukasi: Buku terbuka dengan pita pembatas bacaan
+const iconEdukasi = createSvgIcon([
+  h('path', { d: 'M12 20V7' }),
+  h('path', { d: 'M12 20c-2.5-1.5-6-1.5-9 0V6c3-1.5 6.5-1.5 9 0' }),
+  h('path', { d: 'M12 20c2.5-1.5 6-1.5 9 0V6c-3-1.5-6.5-1.5-9 0' }),
+  h('path', { d: 'M10.2 3.8l1.8 2 1.8-2' })
+])
+
+// 12. Profil: Ikon profil pengguna / avatar akun pasien
+const iconProfil = createSvgIcon([
+  h('path', { d: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2' }),
+  h('circle', { cx: '12', cy: '7', r: '4' })
+])
+
+// Ikon Lainnya: Grid 2x2 persegi membulat
+const iconLainnya = {
+  render() {
+    return h('svg', {
+      viewBox: '0 0 24 24',
+      fill: 'currentColor',
+      class: 'w-6 h-6 sm:w-7 sm:h-7'
+    }, [
+      h('rect', { x: '4', y: '4', width: '6', height: '6', rx: '2' }),
+      h('rect', { x: '14', y: '4', width: '6', height: '6', rx: '2' }),
+      h('rect', { x: '4', y: '14', width: '6', height: '6', rx: '2' }),
+      h('rect', { x: '14', y: '14', width: '6', height: '6', rx: '2' })
+    ])
   }
 }
 
@@ -343,7 +763,7 @@ const publicMenus = [
     bgClass: 'bg-gradient-to-br from-cyan-50 to-cyan-100',
     iconClass: 'text-cyan-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(6,182,212,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(6,182,212,0.15)] active:shadow-[0_1px_3px_-1px_rgba(6,182,212,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M3 4h18v18H3z', 'M16 2v4', 'M8 2v4', 'M3 10h18'])
+    iconComponent: iconJadwalDokter
   },
   {
     to: '/info-tempat-tidur',
@@ -354,18 +774,18 @@ const publicMenus = [
     bgClass: 'bg-gradient-to-br from-amber-50 to-amber-100',
     iconClass: 'text-amber-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(245,158,11,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(245,158,11,0.15)] active:shadow-[0_1px_3px_-1px_rgba(245,158,11,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M2 4v16', 'M22 4v16', 'M2 8h20', 'M2 16h20'])
+    iconComponent: iconInfoKamar
   },
   {
     to: '/antrian-farmasi',
     slug: 'farmasi',
     iconGagal: false,
-    label: 'Antrian Farmasi',
+    label: 'Antrean Apotek',
     description: 'Cek Antrian Obat',
     bgClass: 'bg-gradient-to-br from-teal-50 to-teal-100',
     iconClass: 'text-teal-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(13,148,136,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(13,148,136,0.15)] active:shadow-[0_1px_3px_-1px_rgba(13,148,136,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M19.5 12.572l-7.5 7.428l-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572'])
+    iconComponent: iconAntreanApotek
   },
   {
     to: '/edukasi',
@@ -376,11 +796,11 @@ const publicMenus = [
     bgClass: 'bg-gradient-to-br from-indigo-50 to-indigo-100',
     iconClass: 'text-indigo-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(99,102,241,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(99,102,241,0.15)] active:shadow-[0_1px_3px_-1px_rgba(99,102,241,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z', 'M6 6h10', 'M6 10h10'])
+    iconComponent: iconEdukasi
   }
 ]
 
-// All Menus (Shown when logged in)
+// 12 Menu Utama Sesuai Desain Grid Modern SAPA RSTN
 const allMenus = [
   {
     to: '/daftar-online',
@@ -388,10 +808,10 @@ const allMenus = [
     iconGagal: false,
     label: 'Daftar Online',
     description: 'Poli Rawat Jalan',
-    bgClass: 'bg-gradient-to-br from-emerald-50 to-emerald-100',
-    iconClass: 'text-emerald-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    bgClass: 'bg-emerald-500/10 border border-emerald-300/50 text-emerald-600',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(16,185,129,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(16,185,129,0.15)] active:shadow-[0_1px_3px_-1px_rgba(16,185,129,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M12 5v14', 'M5 12h14'])
+    iconClass: 'text-emerald-600',
+    iconComponent: iconDaftarOnline
   },
   {
     to: '/jadwal-dokter',
@@ -399,10 +819,10 @@ const allMenus = [
     iconGagal: false,
     label: 'Jadwal Dokter',
     description: 'Praktik Dokter',
-    bgClass: 'bg-gradient-to-br from-cyan-50 to-cyan-100',
-    iconClass: 'text-cyan-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    bgClass: 'bg-cyan-500/10 border border-cyan-300/50 text-cyan-600',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(6,182,212,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(6,182,212,0.15)] active:shadow-[0_1px_3px_-1px_rgba(6,182,212,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M3 4h18v18H3z', 'M16 2v4', 'M8 2v4', 'M3 10h18'])
+    iconClass: 'text-cyan-600',
+    iconComponent: iconJadwalDokter
   },
   {
     to: '/riwayat-reservasi',
@@ -410,21 +830,32 @@ const allMenus = [
     iconGagal: false,
     label: 'Reservasi',
     description: 'Histori & Tiket',
-    bgClass: 'bg-gradient-to-br from-teal-50 to-teal-100',
-    iconClass: 'text-teal-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    bgClass: 'bg-teal-500/10 border border-teal-300/50 text-teal-600',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(13,148,136,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(13,148,136,0.15)] active:shadow-[0_1px_3px_-1px_rgba(13,148,136,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2', 'M12 11h4', 'M12 16h4', 'M8 11h.01', 'M8 16h.01'])
+    iconClass: 'text-teal-600',
+    iconComponent: iconReservasi
+  },
+  {
+    to: '/e-consent',
+    slug: 'e-consent',
+    iconGagal: false,
+    label: 'e-Consent',
+    description: 'Persetujuan Medis',
+    bgClass: 'bg-emerald-500/10 border border-emerald-300/50 text-emerald-600',
+    tileClass: 'shadow-[0_4px_10px_-2px_rgba(16,185,129,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(16,185,129,0.15)] active:shadow-[0_1px_3px_-1px_rgba(16,185,129,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
+    iconClass: 'text-emerald-600',
+    iconComponent: iconEConsent
   },
   {
     to: '/antrian-farmasi',
     slug: 'farmasi',
     iconGagal: false,
-    label: 'Farmasi',
-    description: 'Antrian Obat',
-    bgClass: 'bg-gradient-to-br from-blue-50 to-blue-100',
-    iconClass: 'text-blue-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    label: 'Antrean Apotek',
+    description: 'Antrean Apotek & Resep',
+    bgClass: 'bg-blue-500/10 border border-blue-300/50 text-blue-600',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(37,99,235,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(37,99,235,0.15)] active:shadow-[0_1px_3px_-1px_rgba(37,99,235,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M19.5 12.572l-7.5 7.428l-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572'])
+    iconClass: 'text-blue-600',
+    iconComponent: iconAntreanApotek
   },
   {
     to: '/hasil-radiologi',
@@ -432,10 +863,10 @@ const allMenus = [
     iconGagal: false,
     label: 'Radiologi',
     description: 'Hasil Rontgen & USG',
-    bgClass: 'bg-gradient-to-br from-violet-50 to-violet-100',
-    iconClass: 'text-violet-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    bgClass: 'bg-violet-500/10 border border-violet-300/50 text-violet-600',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(124,58,237,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(124,58,237,0.15)] active:shadow-[0_1px_3px_-1px_rgba(124,58,237,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', 'M2 12h3', 'M19 12h3', 'M12 2v3', 'M12 19v3'])
+    iconClass: 'text-violet-600',
+    iconComponent: iconRadiologi
   },
   {
     to: '/hasil-laboratorium',
@@ -443,10 +874,10 @@ const allMenus = [
     iconGagal: false,
     label: 'Laboratorium',
     description: 'Hasil Tes & Darah',
-    bgClass: 'bg-gradient-to-br from-teal-50 to-teal-100',
-    iconClass: 'text-teal-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    bgClass: 'bg-teal-500/10 border border-teal-300/50 text-teal-600',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(13,148,136,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(13,148,136,0.15)] active:shadow-[0_1px_3px_-1px_rgba(13,148,136,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M10 2v7.31L4.68 18.2A2 2 0 0 0 6.4 21h11.2a2 2 0 0 0 1.72-2.8L14 9.31V2', 'M8.5 2h7', 'M7 16h10'])
+    iconClass: 'text-teal-600',
+    iconComponent: iconLaboratorium
   },
   {
     to: '/resume-medis',
@@ -454,10 +885,10 @@ const allMenus = [
     iconGagal: false,
     label: 'Resume Medis',
     description: 'Rawat Inap',
-    bgClass: 'bg-gradient-to-br from-sky-50 to-sky-100',
-    iconClass: 'text-sky-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    bgClass: 'bg-sky-500/10 border border-sky-300/50 text-sky-600',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(2,132,199,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(2,132,199,0.15)] active:shadow-[0_1px_3px_-1px_rgba(2,132,199,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6', 'M16 13H8', 'M16 17H8'])
+    iconClass: 'text-sky-600',
+    iconComponent: iconResumeMedis
   },
   {
     to: '/tagihan-umum',
@@ -465,32 +896,32 @@ const allMenus = [
     iconGagal: false,
     label: 'Tagihan',
     description: 'Tagihan Pasien',
-    bgClass: 'bg-gradient-to-br from-orange-50 to-orange-100',
-    iconClass: 'text-orange-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    bgClass: 'bg-amber-500/10 border border-amber-300/50 text-amber-600',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(234,88,12,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(234,88,12,0.15)] active:shadow-[0_1px_3px_-1px_rgba(234,88,12,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6', 'M9 15h6', 'M12 12v6'])
+    iconClass: 'text-amber-600',
+    iconComponent: iconTagihan
   },
   {
     to: '/info-tempat-tidur',
     slug: 'info-kamar',
     iconGagal: false,
     label: 'Info Kamar',
-    description: 'Tempat Tidur',
-    bgClass: 'bg-gradient-to-br from-amber-50 to-amber-100',
-    iconClass: 'text-amber-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    description: 'Ketersediaan Kamar Inap',
+    bgClass: 'bg-teal-500/10 border border-teal-300/50 text-teal-600',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(245,158,11,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(245,158,11,0.15)] active:shadow-[0_1px_3px_-1px_rgba(245,158,11,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M2 4v16', 'M22 4v16', 'M2 8h20', 'M2 16h20'])
+    iconClass: 'text-teal-600',
+    iconComponent: iconInfoKamar
   },
   {
     to: '/edukasi',
     slug: 'edukasi',
     iconGagal: false,
     label: 'Edukasi',
-    description: 'Info Kesehatan',
-    bgClass: 'bg-gradient-to-br from-indigo-50 to-indigo-100',
-    iconClass: 'text-indigo-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    description: 'Informasi & Tips Kesehatan',
+    bgClass: 'bg-indigo-500/10 border border-indigo-300/50 text-indigo-600',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(99,102,241,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(99,102,241,0.15)] active:shadow-[0_1px_3px_-1px_rgba(99,102,241,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z', 'M6 6h10', 'M6 10h10'])
+    iconClass: 'text-indigo-600',
+    iconComponent: iconEdukasi
   },
   {
     to: '/profil',
@@ -498,10 +929,10 @@ const allMenus = [
     iconGagal: false,
     label: 'Profil Saya',
     description: 'Data Pasien & Akun',
-    bgClass: 'bg-gradient-to-br from-rose-50 to-rose-100',
-    iconClass: 'text-rose-600 drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]',
+    bgClass: 'bg-rose-500/10 border border-rose-300/50 text-rose-600',
     tileClass: 'shadow-[0_4px_10px_-2px_rgba(225,29,72,0.35),inset_0_1px_1px_rgba(255,255,255,0.8),inset_0_-2px_3px_rgba(225,29,72,0.15)] active:shadow-[0_1px_3px_-1px_rgba(225,29,72,0.3),inset_0_1px_1px_rgba(255,255,255,0.6)] hover:-translate-y-0.5',
-    iconComponent: createIcon(['M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2', 'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'])
+    iconClass: 'text-rose-600',
+    iconComponent: iconProfil
   }
 ]
 
@@ -509,7 +940,6 @@ const displayedMenus = computed(() => {
   if (!authStore.isAuthenticated) return publicMenus
 
   // Jika ada kustomisasi tersimpan yang valid, filter allMenus sesuai id aktif
-  // Urutan mengikuti urutan master (allMenus), bukan urutan penyimpanan
   if (menuAktifTersimpan.value && menuAktifTersimpan.value.length > 0) {
     const validIds = allMenus.map(m => m.to)
     const aktifSet = new Set(

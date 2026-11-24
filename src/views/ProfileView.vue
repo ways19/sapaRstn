@@ -147,21 +147,11 @@
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19.5 12.572l-7.5 7.428l-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572"/></svg>
         </div>
         <div class="flex-1">
-          <p class="text-sm font-bold text-gray-800 group-hover:text-emerald-700 transition-colors">Status Antrian Farmasi</p>
-          <p class="text-xs text-gray-400">Pantau penyiapan resep obat Anda di instalasi farmasi</p>
+          <p class="text-sm font-bold text-gray-800 group-hover:text-emerald-700 transition-colors">Status Antrean Apotek</p>
+          <p class="text-xs text-gray-400">Pantau penyiapan resep obat Anda di apotek RSUD</p>
         </div>
         <svg class="w-4 h-4 text-gray-300 group-hover:text-emerald-600 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
       </router-link>
-
-      <div class="flex items-center gap-4 px-6 py-4.5">
-        <div class="w-10 h-10 rounded-xl bg-gray-100 text-gray-500 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-        </div>
-        <div class="flex-1">
-          <p class="text-sm font-bold text-gray-800">SAPA RSTN v1.1.1-20260826</p>
-          <p class="text-xs text-gray-400">RSUD R.A.A. Tjokronegoro Purworejo</p>
-        </div>
-      </div>
     </div>
 
     <!-- Logout Button -->

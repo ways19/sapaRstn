@@ -102,40 +102,98 @@ body {
    ============================================ */
 
 @keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slide-up {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slide-in-left {
-  from { opacity: 0; transform: translateX(-20px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @keyframes pulse-soft {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.7;
+  }
 }
 
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
-  20%, 40%, 60%, 80% { transform: translateX(4px); }
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  10%,
+  30%,
+  50%,
+  70%,
+  90% {
+    transform: translateX(-4px);
+  }
+
+  20%,
+  40%,
+  60%,
+  80% {
+    transform: translateX(4px);
+  }
 }
 
 @keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
 }
 
 @keyframes gradient-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
 }
 
 /* ============================================
@@ -315,7 +373,9 @@ body {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ============================================
@@ -367,12 +427,27 @@ body {
   letter-spacing: -0.015em;
 }
 
-.article-body h1 { font-size: 1.875rem; margin-top: 0; }
-.article-body h2 { font-size: 1.5rem; }
-.article-body h3 { font-size: 1.25rem; }
-.article-body h4 { font-size: 1.125rem; }
+.article-body h1 {
+  font-size: 1.875rem;
+  margin-top: 0;
+}
+
+.article-body h2 {
+  font-size: 1.5rem;
+}
+
+.article-body h3 {
+  font-size: 1.25rem;
+}
+
+.article-body h4 {
+  font-size: 1.125rem;
+}
+
 .article-body h5,
-.article-body h6 { font-size: 1rem; }
+.article-body h6 {
+  font-size: 1rem;
+}
 
 /* Pemisah heading dan konten awal */
 .article-body h2:first-child,
@@ -388,8 +463,13 @@ body {
   padding-left: 1.625rem;
 }
 
-.article-body ul { list-style-type: disc; }
-.article-body ol { list-style-type: decimal; }
+.article-body ul {
+  list-style-type: disc;
+}
+
+.article-body ol {
+  list-style-type: decimal;
+}
 
 .article-body li {
   margin-bottom: 0.5rem;
@@ -472,7 +552,7 @@ body {
   margin: 1.75rem 0;
   font-size: 0.875rem;
   line-height: 1.7;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
 .article-body pre code {
@@ -489,7 +569,7 @@ body {
   height: auto;
   border-radius: 1rem;
   margin: 1.5rem 0;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   display: block;
 }
 
@@ -501,7 +581,7 @@ body {
   font-size: 0.9rem;
   border-radius: 0.75rem;
   overflow: hidden;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 
 .article-body th,
@@ -536,11 +616,11 @@ body {
 }
 
 /* Elemen pertama tidak ada margin atas */
-.article-body > *:first-child {
+.article-body>*:first-child {
   margin-top: 0 !important;
 }
 
 /* Elemen terakhir tidak ada margin bawah */
-.article-body > *:last-child {
+.article-body>*:last-child {
   margin-bottom: 0 !important;
 }
