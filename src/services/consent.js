@@ -119,6 +119,45 @@ export const consentService = {
    */
   getVerifyUrl(docUUID) {
     return `${CONSENT_API_BASE}/consent/verify/${encodeURIComponent(docUUID)}`
+  },
+
+  // =========================================================================
+  // MODUL KHUSUS PERSETUJUAN SELISIH BIAYA (FORM S04.1 NAIK KELAS BPJS)
+  // =========================================================================
+
+  /**
+   * Mengambil daftar dokumen Persetujuan Selisih Biaya (S04.1) pasien
+   */
+  async getSelisihBiayaList(norm) {
+    const res = await consentClient.get(`/selisih-biaya/list`, {
+      params: { norm }
+    })
+    return res.data
+  },
+
+  /**
+   * Mengambil detail dan status formulir S04.1 kunjungan pasien
+   */
+  async getSelisihBiayaInfo(nopen) {
+    const res = await consentClient.get(`/selisih-biaya/info`, {
+      params: { nopen }
+    })
+    return res.data
+  },
+
+  /**
+   * Menyimpan draft tanda tangan pasien untuk form S04.1 dari SAPA RSTN
+   */
+  async saveSelisihBiayaDraft(payload) {
+    const res = await consentClient.post(`/selisih-biaya/save-draft`, payload)
+    return res.data
+  },
+
+  /**
+   * URL untuk menampilkan berkas PDF Form S04.1
+   */
+  getSelisihBiayaPdfUrl(docUUID) {
+    return `${CONSENT_API_BASE}/selisih-biaya/pdf/${encodeURIComponent(docUUID)}`
   }
 }
 

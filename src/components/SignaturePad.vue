@@ -133,7 +133,7 @@ const props = defineProps({
   initialLocked: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['change', 'lock-change', 'update:locked'])
+const emit = defineEmits(['change', 'update:signature', 'update:modelValue', 'lock-change', 'update:locked'])
 
 const wrapperRef = ref(null)
 const canvasRef = ref(null)
@@ -209,7 +209,10 @@ const stopDrawing = () => {
   if (isDrawing.value) {
     isDrawing.value = false
     ctx.closePath()
-    emit('change', toDataURL())
+    const url = toDataURL()
+    emit('change', url)
+    emit('update:signature', url)
+    emit('update:modelValue', url)
   }
 }
 
@@ -246,6 +249,8 @@ const clear = () => {
   isEmptyState.value = true
   isLocked.value = false
   emit('change', '')
+  emit('update:signature', '')
+  emit('update:modelValue', '')
   emit('lock-change', false)
   emit('update:locked', false)
 }
