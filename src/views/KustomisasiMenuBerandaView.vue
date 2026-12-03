@@ -26,16 +26,16 @@
 
     <!-- Menu Grid -->
     <div class="flex-1 max-w-2xl mx-auto w-full px-4 py-5">
-      <!-- Toast / Alert Maksimal -->
+      <!-- Toast / Alert Batas Menu -->
       <transition name="slide-down">
         <div
-          v-if="showMaxAlert"
+          v-if="alertText"
           class="mb-4 flex items-start gap-3 p-3.5 rounded-2xl bg-orange-50 border border-orange-200 text-orange-800 text-xs font-medium shadow-sm"
         >
           <svg class="w-4 h-4 shrink-0 mt-0.5 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
           </svg>
-          <span>Maksimal {{ MAX_MENU_AKTIF }} menu dapat ditampilkan di Beranda. Nonaktifkan menu lain terlebih dahulu.</span>
+          <span>{{ alertText }}</span>
         </div>
       </transition>
 
@@ -136,7 +136,7 @@
 </template>
 
 <script setup>
-import { ref, h, onMounted } from 'vue'
+import { ref, h, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -220,8 +220,8 @@ const semuaMenu = ref([
     to: '/antrian-farmasi',
     slug: 'farmasi',
     iconGagal: false,
-    label: 'Farmasi',
-    description: 'Antrian Obat',
+    label: 'Antrean Apotek',
+    description: 'Antrean Apotek & Resep',
     bgClass: 'bg-blue-50 text-blue-600',
     iconClass: 'text-blue-600',
     iconComponent: createIcon(['M19.5 12.572l-7.5 7.428l-7.5-7.428A5 5 0 1 1 12 6.006a5 5 0 1 1 7.5 6.572'])
@@ -311,17 +311,24 @@ const DEFAULT_MENU_AKTIF = semuaMenu.value.slice(0, MAX_MENU_AKTIF).map(m => m.i
 // State draf menu aktif
 const menuAktifDraft = ref([...DEFAULT_MENU_AKTIF])
 
-// Alert maksimal
-const showMaxAlert = ref(false)
+// Alert batas minimum/maksimum
+const alertText = ref('')
 let alertTimer = null
 
-function tampilkanMaxAlert() {
-  showMaxAlert.value = true
+function tampilkanAlert(pesan) {
+  alertText.value = pesan
   if (alertTimer) clearTimeout(alertTimer)
   alertTimer = setTimeout(() => {
-    showMaxAlert.value = false
+    alertText.value = ''
   }, 3000)
 }
+
+onUnmounted(() => {
+  if (alertTimer) {
+    clearTimeout(alertTimer)
+    alertTimer = null
+  }
+})
 
 // Load dari localStorage saat mount
 onMounted(() => {
@@ -356,7 +363,7 @@ function toggleMenu(menuId) {
     menuAktifDraft.value = menuAktifDraft.value.filter(id => id !== menuId)
   } else {
     if (menuAktifDraft.value.length >= MAX_MENU_AKTIF) {
-      tampilkanMaxAlert()
+      tampilkanAlert(`Maksimal ${MAX_MENU_AKTIF} menu dapat ditampilkan di Beranda. Nonaktifkan menu lain terlebih dahulu.`)
       return
     }
     menuAktifDraft.value = [...menuAktifDraft.value, menuId]
@@ -364,10 +371,15 @@ function toggleMenu(menuId) {
 }
 
 function resetDefault() {
+  alertText.value = ''
   menuAktifDraft.value = [...DEFAULT_MENU_AKTIF]
 }
 
 function simpanSusunan() {
+  if (menuAktifDraft.value.length === 0) {
+    tampilkanAlert('Pilih minimal 1 menu untuk ditampilkan di Beranda.')
+    return
+  }
   localStorage.setItem('sapa_menu_beranda', JSON.stringify(menuAktifDraft.value))
   router.push('/')
 }

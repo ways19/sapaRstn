@@ -1,68 +1,13 @@
 <template>
   <div class="flex flex-col gap-6 md:gap-8 max-w-7xl mx-auto" style="animation: fade-in 0.4s ease-out;">
     <!-- Welcome Card for Logged In User -->
-    <div
+    <GreetingCard
       v-if="authStore.isAuthenticated"
-      class="rounded-3xl overflow-hidden relative shadow-lg shadow-emerald-950/10 border border-emerald-800/30"
-      style="background: linear-gradient(135deg, #064e3b 0%, #059669 50%, #0d9488 100%);"
-    >
-      <div class="absolute -top-12 -right-12 w-56 h-56 bg-white/10 rounded-full blur-sm pointer-events-none"></div>
-      <div class="absolute -bottom-8 right-24 w-36 h-36 bg-white/5 rounded-full blur-sm pointer-events-none"></div>
-      <div class="absolute top-1/2 left-1/3 w-20 h-20 bg-white/5 rounded-full pointer-events-none"></div>
-      
-      <div class="relative p-5 sm:p-7 md:p-9 flex items-center justify-between gap-6">
-        <div class="space-y-2.5">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-emerald-50 text-xs font-semibold backdrop-blur-md border border-white/20 shadow-sm">
-            <span>{{ greeting }}</span>
-          </div>
-          <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-white tracking-tight">
-            {{ authStore.namaPasien || ('Pasien RM ' + authStore.userNorm) }}
-          </h2>
-          <p class="text-emerald-100/90 text-xs sm:text-sm leading-relaxed max-w-2xl">
-            Selamat datang di Portal Pasien RSUD R.A.A. Tjokronegoro. Akses seluruh layanan kesehatan dan informasi medis Anda dengan cepat.
-          </p>
-        </div>
-
-        <div class="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/25 shrink-0 shadow-inner hidden sm:flex">
-          <svg class="w-9 h-9 md:w-11 md:h-11 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-            <circle cx="12" cy="7" r="4"/>
-          </svg>
-        </div>
-      </div>
-    </div>
+      :name="authStore.namaPasien || ('Pasien RM ' + authStore.userNorm)"
+    />
 
     <!-- Welcome Card for Guest / Unauthenticated User -->
-    <div
-      v-else
-      class="rounded-3xl overflow-hidden relative shadow-lg shadow-emerald-950/10 border border-emerald-800/30"
-      style="background: linear-gradient(135deg, #064e3b 0%, #059669 50%, #0d9488 100%);"
-    >
-      <div class="absolute -top-12 -right-12 w-56 h-56 bg-white/10 rounded-full blur-sm pointer-events-none"></div>
-      <div class="absolute -bottom-8 right-24 w-36 h-36 bg-white/5 rounded-full blur-sm pointer-events-none"></div>
-      
-      <div class="relative p-5 sm:p-7 md:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-        <div class="space-y-2.5">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-emerald-50 text-xs font-semibold backdrop-blur-md border border-white/20 shadow-sm">
-            <span>🏥 RSUD R.A.A. Tjokronegoro</span>
-          </div>
-          <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-white tracking-tight">
-            Portal Pasien RSUD R.A.A. Tjokronegoro (SAPA RSTN)
-          </h2>
-          <p class="text-emerald-100/90 text-xs sm:text-sm leading-relaxed max-w-xl">
-            Akses informasi jadwal dokter, ketersediaan tempat tidur, dan edukasi kesehatan. Masuk dengan No. Rekam Medis untuk pendaftaran dan rekam medis pasien umum.
-          </p>
-        </div>
-
-        <router-link
-          to="/login"
-          class="self-start sm:self-center inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-emerald-800 font-bold text-xs sm:text-sm shadow-md hover:bg-emerald-50 transition-all duration-200 shrink-0 active:scale-95"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-          <span>Masuk Pasien</span>
-        </router-link>
-      </div>
-    </div>
+    <GuestGreetingCard v-else />
 
     <!-- Main Menu & Services Grid -->
     <div class="flex flex-col gap-3">
@@ -91,16 +36,16 @@
           <!-- Icon: gambar final 3D atau fallback ke SVG lama dengan badge -->
           <div
             class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center transition-all duration-150"
-            :class="getMenuIconSrc(menu.slug) && !menu.iconGagal
+            :class="getMenuIconSrc(menu.slug) && !isMenuIconFailed(menu.slug)
               ? ''
               : [menu.bgClass, menu.tileClass, 'rounded-2xl overflow-hidden border border-black/5']"
           >
             <img
-              v-if="getMenuIconSrc(menu.slug) && !menu.iconGagal"
+              v-if="getMenuIconSrc(menu.slug) && !isMenuIconFailed(menu.slug)"
               :src="getMenuIconSrc(menu.slug)"
               :alt="menu.label"
               class="w-full h-full object-contain drop-shadow-sm group-hover:scale-105 transition-transform duration-150"
-              @error="menu.iconGagal = true"
+              @error="markMenuIconFailed(menu.slug)"
             />
             <component
               v-else
@@ -402,9 +347,10 @@
 
 <script setup>
 import { ref, computed, h, onMounted, onUnmounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import api from '../services/api'
 import { useAuthStore } from '../stores/auth'
+import GreetingCard from '../components/common/GreetingCard.vue'
+import GuestGreetingCard from '../components/common/GuestGreetingCard.vue'
 import {
   mergeAndSortReservasi,
   formatJadwalDisplay,
@@ -415,7 +361,6 @@ import {
 
 const DASHBOARD_POLL_MS = 30000
 const authStore = useAuthStore()
-const router = useRouter()
 
 // Key localStorage untuk kustomisasi menu
 const STORAGE_KEY_MENU = 'sapa_menu_beranda'
@@ -424,11 +369,21 @@ const menuAktifTersimpan = ref(null)
 
 // ─── Import ikon final 3D via glob (aman: hanya file yang ada yang di-import) ──
 const menuIcons = import.meta.glob('../assets/menu-icons/*.png', { eager: true })
+const failedMenuIcons = ref({})
 
 function getMenuIconSrc(slug) {
   if (!slug) return null
   const match = Object.entries(menuIcons).find(([path]) => path.endsWith(`/${slug}.png`))
   return match ? match[1].default : null
+}
+
+function isMenuIconFailed(slug) {
+  return Boolean(slug && failedMenuIcons.value[slug])
+}
+
+function markMenuIconFailed(slug) {
+  if (!slug) return
+  failedMenuIcons.value = { ...failedMenuIcons.value, [slug]: true }
 }
 
 const lainnyaSrc = getMenuIconSrc('lainnya')
@@ -572,13 +527,7 @@ watch(
   }
 )
 
-const greeting = computed(() => {
-  const hour = new Date().getHours()
-  if (hour < 12) return '🌅 Selamat Pagi'
-  if (hour < 15) return '☀️ Selamat Siang'
-  if (hour < 18) return '🌇 Selamat Sore'
-  return '🌙 Selamat Malam'
-})
+// greeting computed dipindahkan ke GreetingCard.vue via useTimeOfDay composable
 
 // Helper pembentuk komponen SVG kustom presisi tinggi
 function createSvgIcon(elements, customViewBox = '0 0 24 24') {
